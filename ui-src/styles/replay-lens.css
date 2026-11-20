@@ -1,3 +1,58 @@
+/* ---- Home screen card: the windowed overlay layout. Picture on top, one control bar under it. ---- */
+.capture-lens .replay-workspace{display:block}
+.capture-lens .replay-monitor{padding:0}
+.capture-lens .replay-stage[data-controller=true]{aspect-ratio:auto;border-radius:0 0 18px 18px;outline:0}
+.capture-lens .replay-stage[data-controller=true] .live-replay-video{position:relative;grid-area:1/1;width:100%;height:auto;max-height:none;aspect-ratio:16/9;object-fit:contain}
+.capture-lens .replay-stage[data-controller=true]>.replay-placeholder{aspect-ratio:16/9}
+.capture-lens .replay-stage[data-controller=true]:fullscreen{border-radius:0;grid-template-rows:minmax(0,1fr)}
+.capture-lens .replay-stage[data-controller=true]:fullscreen .live-replay-video{height:100%;aspect-ratio:auto}
+.capture-lens .replay-message{position:static;margin:0;padding:10px 18px;font-size:12px;border-top:1px solid var(--color-border);color:var(--studio-accent)}
+/* Windowed: the controls sit in their own bar under the picture, never on it. */
+.capture-lens .replay-stage[data-controller=true],.capture-lens .replay-stage[data-controller=true]{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:#000}
+.capture-lens .controller-hud{display:contents}
+.capture-lens .controller-top,
+.capture-lens .controller-flash,
+.capture-lens .replay-stage>.replay-placeholder{grid-area:1/1}
+.capture-lens .replay-stage[data-controller=true] .controller-bottom{position:relative;grid-area:2/1;left:auto;right:auto;bottom:auto;transform:none;width:100%;box-sizing:border-box;padding:10px 20px 8px;background:var(--ov-bg);border-top:1px solid var(--ov-line);color:var(--ov-text);pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'dock tl time live' 'foot foot foot foot';align-items:center;column-gap:18px;row-gap:4px}
+.capture-lens .controller-timeline{margin-top:0}
+.capture-lens .lab-dock{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+.capture-lens .lab-footnote{margin-top:10px}
+
+/* Fullscreen: overlay HUD that fades out when idle. */
+.capture-lens[data-fullscreen] .controller-top,.capture-lens[data-fullscreen] .controller-bottom,.capture-lens[data-fullscreen] .replay-video-badge{transition:opacity 260ms}
+
+/* One compact row: buttons | timeline | time | back/live, with the key legend as a thin line under it. */
+.capture-lens .lab-context{display:contents}
+.capture-lens .lab-context>span{grid-area:time;padding:5px 12px;border:1px solid var(--ov-line);border-radius:14px;background:var(--ov-bg2);color:var(--ov-text);white-space:nowrap}
+.capture-lens .lab-context>button{grid-area:live;white-space:nowrap}
+.capture-lens .replay-stage[data-controller=true] .controller-timeline{grid-area:tl;height:28px;padding:10px 0;margin:0}
+.capture-lens .controller-tick em{display:none}
+.capture-lens .lab-dock{grid-area:dock;padding:0;margin:0;gap:6px;width:auto}
+.capture-lens .lab-dock .lab-play{width:44px;height:44px}
+.capture-lens .lab-dock .lab-trim,.capture-lens .lab-dock .lab-save,.capture-lens .lab-dock .lab-duration-toggle{min-height:44px}
+.capture-lens .lab-dock button{padding:8px 10px}
+.capture-lens .lab-divider{height:26px}
+.capture-lens .lab-footnote{grid-area:foot;margin:0;font-size:11px;gap:14px}
+.capture-lens .lab-seek-hints{padding:3px 10px;border:0;background:none;box-shadow:none}
+.capture-lens .lab-footnote kbd{min-width:20px;height:20px;font-size:10px}
+.capture-lens .lab-seek-hint kbd{width:24px;height:22px;font-size:14px}
+
+.capture-lens[data-fullscreen] .replay-stage[data-controller=true] .controller-bottom{grid-area:1/1;align-self:end;background:color-mix(in srgb,var(--ov-bg) 88%,transparent);backdrop-filter:blur(18px)}
+.capture-lens{--ov-bg:#0c0d0f;--ov-bg2:#16181c;--ov-line:#ffffff1c;--ov-text:#f0f1f3;--ov-muted:#9aa0a9;--ov-hover:#252931}
+html[data-theme='light'] .capture-lens{--ov-bg:#e9ebee;--ov-bg2:#dde0e4;--ov-line:#0000001f;--ov-text:#1c2025;--ov-muted:#4a505a;--ov-hover:#cfd3d8}
+.capture-lens .controller-bottom .lab-footnote,.capture-lens .controller-bottom .lab-seek-hint,.capture-lens .controller-bottom .lab-seek-hint strong,.capture-lens .controller-bottom .lab-shortcut{color:var(--ov-muted);text-shadow:none}
+.capture-lens .controller-bottom .lab-seek-hint strong{color:var(--ov-text)}
+.capture-lens .controller-bottom .lab-dock,.capture-lens .controller-bottom .lab-dock button,.capture-lens .controller-bottom .lab-dock kbd{color:var(--ov-text)}
+.capture-lens .controller-bottom .lab-dock .lab-save,.capture-lens .controller-bottom .lab-dock .lab-save-group button{color:var(--studio-on-accent)}
+.capture-lens .controller-bottom .lab-dock .lab-play{color:#111720}
+html[data-theme='light'] .capture-lens .controller-bottom .lab-dock .lab-play{color:var(--studio-on-accent)}
+html[data-theme] .capture-lens .controller-bottom .lab-dock{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+.capture-lens .controller-bottom .controller-rail{background:color-mix(in srgb,var(--ov-text) 24%,transparent)}
+.capture-lens .controller-bottom .controller-rail::before{background:var(--studio-accent)}
+.capture-lens .controller-bottom .controller-tick{background:color-mix(in srgb,var(--ov-text) 40%,transparent)}
+.capture-lens .controller-bottom .lab-context>button{color:var(--ov-text);background:var(--ov-bg2);border-color:var(--ov-line)}
+.capture-lens .controller-bottom .lab-context>span{color:var(--ov-text)}
+.capture-lens .controller-bottom .lab-dock button:disabled{opacity:.45}
 /* "Lens" dock: fullscreen watching, three primary actions. */
 .replay-lens-page .controller-bottom{left:50%;right:auto;bottom:24px;transform:translateX(-50%);width:min(960px,calc(100% - 80px));padding:0;background:none;text-shadow:none}
 .replay-lens-page .controller-hud::before{content:'';position:absolute;inset:55% 0 0;background:linear-gradient(transparent,#080b10b3);pointer-events:none}
@@ -73,49 +128,49 @@ html[data-theme='light'] .lab-duration-menu>span{color:#4a505a}
 /* Windowed overlay: the HUD is drawn for a full monitor, so inside the floating
    panel every part is scaled down and the keyboard legend is dropped. Fullscreen
    (data-fullscreen) keeps the large sizes above. */
-.replay-overlay-page:not([data-fullscreen]) .controller-top{top:10px;left:12px;right:12px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tools{padding:2px;border-radius:16px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tools button,
-.replay-overlay-page:not([data-fullscreen]) .controller-tools .replay-tool-shortcut{min-width:0;width:auto;height:28px;padding:0 6px;gap:6px;font-size:11px}
-.replay-overlay-page:not([data-fullscreen]) .replay-tool-key kbd{min-width:18px;height:18px;font-size:10px;border-bottom-width:2px}
-.replay-overlay-page:not([data-fullscreen]) .replay-tool-key .pad-glyph{height:18px;max-width:52px}
-.replay-overlay-page:not([data-fullscreen]) .replay-video-badge{top:12px;left:14px;font-size:9px;padding:4px 8px}
-.replay-overlay-page:not([data-fullscreen]) .controller-spinner,
-.replay-overlay-page:not([data-fullscreen]) .lab-context{font-size:10px}
-.replay-overlay-page:not([data-fullscreen]) .controller-flash{font-size:15px;padding:8px 16px;border-radius:10px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-top{top:10px;left:12px;right:12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools{padding:2px;border-radius:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools button,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools .replay-tool-shortcut{min-width:0;width:auto;height:28px;padding:0 6px;gap:6px;font-size:11px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .replay-tool-key kbd{min-width:18px;height:18px;font-size:10px;border-bottom-width:2px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .replay-tool-key .pad-glyph{height:18px;max-width:52px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .replay-video-badge{top:12px;left:14px;font-size:9px;padding:4px 8px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-spinner,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-context{font-size:10px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-flash{font-size:15px;padding:8px 16px;border-radius:10px}
 
 /* Bottom: seek rail, then a slim dock. */
-.replay-overlay-page:not([data-fullscreen]) .controller-bottom{width:calc(100% - 28px);bottom:12px}
-.replay-overlay-page:not([data-fullscreen]) .controller-timeline{height:34px;padding:8px 0 16px;margin:0 0 6px}
-.replay-overlay-page:not([data-fullscreen]) .controller-rail{height:5px}
-.replay-overlay-page:not([data-fullscreen]) .controller-thumb{width:14px;height:14px;border-width:3px;box-shadow:0 0 0 3px #ffffff12,0 1px 5px #0008}
-.replay-overlay-page:not([data-fullscreen]) .controller-tick{height:9px;top:-2px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tick em{top:13px;font-size:9px}
-.replay-overlay-page:not([data-fullscreen]) .controller-hover{font-size:10px;padding:3px 7px;top:-22px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-bottom{width:calc(100% - 28px);bottom:12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-timeline{height:34px;padding:8px 0 16px;margin:0 0 6px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-rail{height:5px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-thumb{width:14px;height:14px;border-width:3px;box-shadow:0 0 0 3px #ffffff12,0 1px 5px #0008}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tick{height:9px;top:-2px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tick em{top:13px;font-size:9px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-hover{font-size:10px;padding:3px 7px;top:-22px}
 
-.replay-overlay-page:not([data-fullscreen]) .lab-dock{gap:8px;padding:6px 10px;border-radius:16px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock button{padding:6px 10px;gap:6px;font-size:12px;border-radius:8px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-play{width:38px;height:38px;padding:0}
-.replay-overlay-page:not([data-fullscreen]) .lab-play>svg:not(.pad-glyph){width:17px;height:17px}
-.replay-overlay-page:not([data-fullscreen]) .lab-play kbd,
-.replay-overlay-page:not([data-fullscreen]) .lab-play .pad-glyph{display:none}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock kbd{font-size:10px;min-width:16px;padding:2px 4px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .pad-glyph{width:20px;height:20px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock svg{width:16px;height:16px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-trim,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-save,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-duration-toggle,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-boundaries button,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-cancel{min-height:36px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-save{padding:6px 12px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-duration-toggle{padding:6px 10px;font-size:12px}
-.replay-overlay-page:not([data-fullscreen]) .lab-boundaries b{font-size:12px}
-.replay-overlay-page:not([data-fullscreen]) .lab-boundaries button>span{font-size:8px;gap:3px}
-.replay-overlay-page:not([data-fullscreen]) .lab-duration-menu{bottom:calc(100% + 12px);width:170px}
-.replay-overlay-page:not([data-fullscreen]) .lab-duration-menu button{font-size:12px;padding:8px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock{gap:8px;padding:6px 10px;border-radius:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock button{padding:6px 10px;gap:6px;font-size:12px;border-radius:8px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-play{width:38px;height:38px;padding:0}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-play>svg:not(.pad-glyph){width:17px;height:17px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-play kbd,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-play .pad-glyph{display:none}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock kbd{font-size:10px;min-width:16px;padding:2px 4px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .pad-glyph{width:20px;height:20px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock svg{width:16px;height:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-trim,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-save,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-duration-toggle,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-boundaries button,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-cancel{min-height:36px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-save{padding:6px 12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-duration-toggle{padding:6px 10px;font-size:12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-boundaries b{font-size:12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-boundaries button>span{font-size:8px;gap:3px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-duration-menu{bottom:calc(100% + 12px);width:170px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-duration-menu button{font-size:12px;padding:8px}
 
 /* The key legend is for the fullscreen view; here it only covers the picture. */
-.replay-overlay-page:not([data-fullscreen]) .lab-footnote{display:none}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-footnote{display:none}
 
 /* One glass look for every piece of HUD over the picture: badge, "watching live"
    pill, Live button, tools, tooltip, dock. The colours come from four variables,
@@ -143,33 +198,33 @@ html[data-theme='light'] .replay-overlay-page{--hud-bg:#e4e6eaf0;--hud-border:#0
 .replay-overlay-page .controller-tools button:hover{background:color-mix(in srgb,var(--hud-text) 12%,transparent)}
 .replay-overlay-page .replay-tool-key kbd{border-color:var(--hud-border);color:var(--hud-text);background:transparent}
 
-.replay-overlay-page:not([data-fullscreen]) .controller-top{top:14px;left:16px;right:16px}
-.replay-overlay-page:not([data-fullscreen]) .replay-video-badge{top:14px;left:16px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tools{padding:3px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tools button,
-.replay-overlay-page:not([data-fullscreen]) .controller-tools .replay-tool-shortcut{height:34px;padding:0 9px;gap:8px;font-size:12px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tools svg{width:18px;height:18px}
-.replay-overlay-page:not([data-fullscreen]) .replay-tool-key kbd{min-width:22px;height:22px;font-size:11px}
-.replay-overlay-page:not([data-fullscreen]) .controller-bottom{width:calc(100% - 32px);bottom:16px}
-.replay-overlay-page:not([data-fullscreen]) .lab-context{padding-bottom:10px}
-.replay-overlay-page:not([data-fullscreen]) .controller-timeline{height:40px;padding:10px 0 18px;margin-bottom:8px}
-.replay-overlay-page:not([data-fullscreen]) .controller-rail{height:6px}
-.replay-overlay-page:not([data-fullscreen]) .controller-thumb{width:17px;height:17px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tick{height:11px}
-.replay-overlay-page:not([data-fullscreen]) .controller-tick em{top:16px;font-size:10px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock{gap:10px;padding:8px 12px;border-radius:20px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock button{padding:8px 12px;font-size:13px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-play{width:46px;height:46px;padding:0}
-.replay-overlay-page:not([data-fullscreen]) .lab-play>svg:not(.pad-glyph){width:20px;height:20px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock svg{width:18px;height:18px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock kbd{font-size:11px;min-width:20px;padding:3px 5px}
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-trim,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-save,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-duration-toggle,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-boundaries button,
-.replay-overlay-page:not([data-fullscreen]) .lab-dock .lab-cancel{min-height:42px}
-.replay-overlay-page:not([data-fullscreen]) .lab-boundaries b{font-size:13px}
-.replay-overlay-page:not([data-fullscreen]) .lab-duration-menu button{font-size:13px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-top{top:14px;left:16px;right:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .replay-video-badge{top:14px;left:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools{padding:3px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools button,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools .replay-tool-shortcut{height:34px;padding:0 9px;gap:8px;font-size:12px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tools svg{width:18px;height:18px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .replay-tool-key kbd{min-width:22px;height:22px;font-size:11px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-bottom{width:calc(100% - 32px);bottom:16px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-context{padding-bottom:10px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-timeline{height:40px;padding:10px 0 18px;margin-bottom:8px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-rail{height:6px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-thumb{width:17px;height:17px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tick{height:11px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .controller-tick em{top:16px;font-size:10px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock{gap:10px;padding:8px 12px;border-radius:20px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock button{padding:8px 12px;font-size:13px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-play{width:46px;height:46px;padding:0}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-play>svg:not(.pad-glyph){width:20px;height:20px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock svg{width:18px;height:18px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock kbd{font-size:11px;min-width:20px;padding:3px 5px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-trim,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-save,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-duration-toggle,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-boundaries button,
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-dock .lab-cancel{min-height:42px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-boundaries b{font-size:13px}
+:is(.replay-overlay-page[data-compact]:not([data-fullscreen]),.capture-lens:not([data-fullscreen])) .lab-duration-menu button{font-size:13px}
 
 /* The LIVE badge: same glass as the rest, red dot. Selectors are heavier than the
    older studio-player and light-theme badge rules. */
@@ -179,3 +234,33 @@ html .replay-overlay-page .lab-context i{background:#ff4d4f;box-shadow:0 0 0 3px
 html .replay-overlay-page .replay-video-badge i{width:7px;height:7px}
 html .replay-overlay-page .lab-context i{width:7px;height:7px}
 .replay-overlay-page:focus{outline:none}
+
+
+/* Home card: one slim control bar under the picture.
+   buttons | timeline | time | live. Icons stay, labels and key caps go; the key legend is dropped.
+   Narrow card, or while trimming (more controls): the timeline moves to its own row above the buttons. */
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .controller-bottom{width:100%;bottom:auto;grid-template-columns:auto minmax(120px,1fr) auto auto;grid-template-areas:'dock tl time live';align-items:center;column-gap:14px;row-gap:6px;padding:8px 16px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .controller-timeline{height:26px;padding:9px 0;margin:0}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-footnote{display:none}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock{gap:4px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock kbd,html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .pad-glyph{display:none}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-play{width:38px;height:38px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-trim,html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-save,html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-duration-toggle,html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-boundaries button,html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-cancel{min-height:38px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-trim{padding:0 9px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-trim span{display:none}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-save{padding:0 12px;gap:8px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-dock .lab-duration-toggle{padding:0 11px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-divider{height:22px;margin:0 2px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-context>span{padding:4px 10px;font-size:10px}
+html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .lab-context>button{padding:4px 10px;min-height:0;font-size:11px}
+@container (max-width:700px){
+  html .capture-lens:not([data-fullscreen]) .replay-stage[data-controller=true] .controller-bottom{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'tl tl tl tl' 'dock . time live';padding:6px 16px 12px}
+}
+.capture-lens .controller-hud[data-clipping] .controller-bottom{grid-template-columns:auto minmax(0,1fr) auto auto!important;grid-template-areas:'tl tl tl tl' 'dock . time live'!important}
+
+/* "Keep the last" menu: it sits inside the accent-coloured save group, so it must not inherit the accent text colour. */
+html :is(.capture-lens,.replay-overlay-page) .controller-bottom .lab-dock .lab-duration-menu{background:var(--ov-bg2);border:1px solid var(--ov-line);color:var(--ov-text);box-shadow:0 12px 32px #0007;backdrop-filter:none}
+html :is(.capture-lens,.replay-overlay-page) .controller-bottom .lab-dock .lab-duration-menu>span{color:var(--ov-muted)}
+html :is(.capture-lens,.replay-overlay-page) .controller-bottom .lab-dock .lab-duration-menu button{color:var(--ov-text);background:none;border-radius:8px}
+html :is(.capture-lens,.replay-overlay-page) .controller-bottom .lab-dock .lab-duration-menu button:hover{background:var(--ov-hover)}
+html :is(.capture-lens,.replay-overlay-page) .controller-bottom .lab-dock .lab-duration-menu button[aria-pressed=true]{background:var(--ov-hover);color:var(--studio-accent)}

@@ -60,6 +60,7 @@ export interface Draft {
   controllerReplayOverlay: string;
   controllerSmart: string;
   controllerMenu: string;
+  controllerPadOverlay: string;
   menuKey: string;
   keyOverlayKey: string;
   padOverlayKey: string;
@@ -199,6 +200,7 @@ export function draftFromConfig(config: Config): Draft {
     controllerReplayOverlay: str(h.controller_replay_overlay, ''),
     controllerSmart: str(h.controller_smart, ''),
     controllerMenu: str(h.controller_menu, ''),
+    controllerPadOverlay: str(h.controller_pad_overlay, ''),
     menuKey: str(h.menu, ''),
     keyOverlayKey: str(h.key_overlay, ''),
     padOverlayKey: str(h.pad_overlay, ''),
@@ -301,6 +303,7 @@ export function patchFromDraft(input: Draft): Record<string, Record<string, unkn
       controller_replay_overlay: draft.controllerReplayOverlay,
       controller_smart: draft.controllerSmart,
       controller_menu: draft.controllerMenu,
+      controller_pad_overlay: draft.controllerPadOverlay,
       menu: draft.menuKey.trim(),
       key_overlay: draft.keyOverlayKey.trim(),
       pad_overlay: draft.padOverlayKey.trim(),

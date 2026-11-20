@@ -191,6 +191,8 @@ class HotkeyConfig:
     controller_smart: str = ""
     # Opens the same length menu the smart button's hold does, on a button of its own.
     controller_menu: str = ""
+    # Shows or hides the gamepad overlay from a controller button combination.
+    controller_pad_overlay: str = ""
     # evdev key name. Run `gloaming list-keys` to discover names.
     clip: str = "KEY_F9"
     # Optional: toggle continuous recording on/off.
@@ -347,7 +349,7 @@ class OverlayConfig:
     pad_y: int = 32
     # Size, 1.0 = about 300 px across.
     pad_scale: float = 1.0
-    # auto follows the pad in use; xbox or playstation forces one drawing.
+    # auto follows the pad in use; xbox, playstation or tarantula forces one drawing.
     pad_style: str = "auto"
 
 
@@ -441,7 +443,7 @@ def normalize_focus_blocklist(raw) -> list[str]:
 def validate_hotkeys(hotkeys: HotkeyConfig) -> None:
     from .controller import normalize_controller_combo
     controller_seen = set()
-    for value in (hotkeys.controller_clip, hotkeys.controller_screenshot, hotkeys.controller_replay_overlay, hotkeys.controller_smart, hotkeys.controller_menu):
+    for value in (hotkeys.controller_clip, hotkeys.controller_screenshot, hotkeys.controller_replay_overlay, hotkeys.controller_smart, hotkeys.controller_menu, hotkeys.controller_pad_overlay):
         combo = normalize_controller_combo(value)
         if combo and combo in controller_seen:
             raise ValueError('Controller shortcuts must use different button combinations')
@@ -517,7 +519,7 @@ def normalize_overlay(cfg: "Config") -> None:
             setattr(ov, name, max(0, int(getattr(ov, name))))
         except (TypeError, ValueError):
             setattr(ov, name, 32)
-    if ov.pad_style not in ("auto", "xbox", "playstation"):
+    if ov.pad_style not in ("auto", "xbox", "playstation", "tarantula"):
         ov.pad_style = "auto"
     try:
         ov.pad_scale = max(0.5, min(float(ov.pad_scale), 3.0))

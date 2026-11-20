@@ -4,18 +4,16 @@ Same plumbing as the keyboard overlay (it subclasses it), fed over stdin:
 
     {"t": "key", "k": "BTN_SOUTH", "d": true}
     {"t": "axis", "a": "ls", "x": -0.4, "y": 0.9}      # ls, rs: sticks; lt, rt: triggers 0..1 in x
-    {"t": "layout", "v": "xbox" | "playstation"}
+    {"t": "layout", "v": "xbox" | "playstation" | "tarantula"}
     {"t": "style", "accent": "#8ab9f3"}   {"t": "place", ...}
 
-Each pad is drawn as its own hardware, in pad_art_ps5 and pad_art_xbox.
+Each pad is drawn as its own hardware, in pad_art_ps5, pad_art_xbox and pad_art_tarantula.
 """
 
 from __future__ import annotations
 
-from . import pad_art_ps5, pad_art_xbox
+from . import pad_art
 from .key_overlay import Overlay, _rgb, _rounded
-
-ART = {"playstation": pad_art_ps5, "xbox": pad_art_xbox}
 
 
 class PadOverlay(Overlay):
@@ -27,7 +25,7 @@ class PadOverlay(Overlay):
     axes: dict = {}
 
     def _art(self):
-        return ART.get(self.layout, pad_art_xbox)
+        return pad_art.get(self.layout)
 
     def panel(self) -> tuple[int, int]:
         art = self._art()
@@ -37,7 +35,7 @@ class PadOverlay(Overlay):
     def _handle(self, message: dict) -> None:
         kind = message.get("t")
         if kind == "layout":
-            layout = "playstation" if message.get("v") == "playstation" else "xbox"
+            layout = pad_art.normalize(message.get("v"))
             if layout != self.layout:
                 self.layout = layout
                 self._resize()

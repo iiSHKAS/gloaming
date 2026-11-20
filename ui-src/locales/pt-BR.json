@@ -749,6 +749,7 @@
     "clipKeyHelp": "Clique para trocar, e então aperte uma tecla ou uma combinação de teclas como Alt+F9. Aperte Esc para cancelar. Salva no momento que você apertar alguma tecla.",
     "hotkeysUnavailable": "O Gloaming não conseguiu detectar seu teclado, então nenhum atalho será capturado. Adicionar seu usuário ao grupo \"input\" e relogar normalmente resolve isso.",
     "keyUnsupported": "A tecla não pôde ser atribuída, tente outra",
+    "shortcutInUse": "{key} já está em uso em \"{where}\". Escolha outro atalho.",
     "clipKeyNow": "A tecla de clipar agora é {key}",
     "errSaveKey": "A tecla foi capturada mas não foi salva",
     "clipPresets": "Atalhos de clipagem adicionais",

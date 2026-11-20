@@ -80,8 +80,8 @@ export default class GloamingOverlay extends Extension {
             // Float transparently during normal replay. WebKit owns explicit
             // video fullscreen requests; do not undo them on size-changed.
             // On fullscreen exit, restore the centered floating bounds.
-            const width = Math.min(1000, monitor.width - 48);
-            const height = Math.min(960, monitor.height - 80);
+            const width = Math.round(monitor.width * 0.8);
+            const height = Math.round(monitor.height * 0.8);
             const x = monitor.x + Math.round((monitor.width - width) / 2);
             const y = monitor.y + Math.round((monitor.height - height) / 2);
             const rect = win.get_frame_rect();

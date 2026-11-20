@@ -7,7 +7,7 @@ import {boundedDuration, constrainRecordingDurations} from '../lib/recordingLimi
 import {SettingsAutosave} from '../lib/settingsAutosave';
 import {IS_NATIVE, trayAvailable} from '../lib/env';
 import type {KeyOverlayState} from '../lib/types';
-import {formatLengthLong} from '../lib/format';
+import {formatLengthLong, hotkeyLabel} from '../lib/format';
 import {availableLocales, currentLocale, setLocale, t, tNode} from '../lib/i18n';
 import {TEXT_SCALE_MAX, TEXT_SCALE_MIN, TEXT_SCALE_STEP, effectiveTextScale, setTextScale} from '../lib/textScale';
 import {LOCALE_LABELS, type LocaleName} from '../locales';
@@ -330,6 +330,35 @@ export function Settings() {
   // display selection after switching away from GSR.
   const windowCaptureSupported = caps.gsr;
 
+  // One place decides whether a shortcut is free. Every capture site asks here first, so the same key or
+  // button combination can never end up on two actions. `self` is the field (or preset uid) being set.
+  const comboId = (value: string) => value.split('+').map(part => part.trim()).filter(Boolean).sort().join('+');
+  const KEY_USES: [keyof typeof draft, string][] = [
+    ['clipKey', t('settings.clipKey')], ['screenshotKey', t('settings.screenshotKey')],
+    ['replayOverlayKey', t('settings.replayShortcut')], ['menuKey', t('settingsUi.quickSaveMenu')],
+    ['keyOverlayKey', t('settings.keyOverlayKey')], ['padOverlayKey', t('settings.padOverlayKey')],
+  ];
+  const PAD_USES: [keyof typeof draft, string][] = [
+    ['controllerSmart', t('settingsUi.smartButton')], ['controllerMenu', t('settingsUi.quickSaveMenu')],
+    ['controllerClip', t('settingsUi.saveLastMoments')], ['controllerScreenshot', t('settingsUi.screenshot')],
+    ['controllerReplayOverlay', t('settingsUi.replayOverlay')], ['controllerPadOverlay', t('settings.padOverlayKey')],
+  ];
+  const claim = (kind: 'key' | 'pad', self: string, value: string): boolean => {
+    const id = comboId(value);
+    if (!id) return true;
+    let where: string | undefined;
+    if (kind === 'key') {
+      where = KEY_USES.find(([field]) => field !== self && comboId(String(draft[field] ?? '')) === id)?.[1]
+        ?? (draft.clipPresets.some(preset => preset.uid !== self && comboId(preset.key) === id) ? t('settings.presetKey') : undefined);
+    } else {
+      where = PAD_USES.find(([field]) => field !== self && comboId(String(draft[field] ?? '')) === id)?.[1];
+    }
+    if (!where) return true;
+    const shown = kind === 'key' ? hotkeyLabel(value) : value.split('+').map(name => name.replace(/^BTN_/, '')).join(' + ');
+    notify({kind: 'error', title: t('settings.shortcutInUse', {key: shown, where}), tone: 'error', holdMs: 5000});
+    return false;
+  };
+
   // One keyboard shortcut. Every row reads and writes the same draft field the
   // other sections use, so a key changed in Overlay shows up here and back.
   const keyRow = ({label, help, field, api, saved, note}: {
@@ -347,6 +376,7 @@ export function Settings() {
           label={label}
           onUnsupported={() => notify({kind: 'error', title: t('settings.keyUnsupported'), tone: 'error', holdMs: 4000})}
           onCapture={key => {
+            if (!claim('key', field, key)) return;
             update({[field]: key});
             void persistNow({hotkeys: {[api]: key}}, () => say(saved(key)), t('settings.errSaveKey'));
           }}
@@ -473,6 +503,7 @@ export function Settings() {
               presets={draft.clipPresets}
               maxDuration={draft.bufferDuration}
               onChange={clipPresets => update({clipPresets})}
+              canUse={(uid, key) => claim('key', uid, key)}
               onUnsupported={() =>
                 notify({kind: 'error', title: t('settings.keyUnsupported'), tone: 'error', holdMs: 4000})
               }
@@ -488,30 +519,35 @@ export function Settings() {
           <ControllerStatus/>
           <Row label={t('settingsUi.smartButton')} help={t('settingsUi.oneButtonTwoGesturesTap')}>
             <ControllerCapture value={draft.controllerSmart} onCapture={controllerSmart=>{
+              if(!claim('pad','controllerSmart',controllerSmart))return;
               update({controllerSmart});
               void persistNow({hotkeys:{controller_smart:controllerSmart}},()=>say(t('settingsUi.smartButtonSaved')),t('settings.errSaveKey'));
             }}/>
           </Row>
           <Row label={t('settingsUi.quickSaveMenu')} help={t('settingsUi.opensTheSaveLengthMenu')}>
             <ControllerCapture value={draft.controllerMenu} onCapture={controllerMenu=>{
+              if(!claim('pad','controllerMenu',controllerMenu))return;
               update({controllerMenu});
               void persistNow({hotkeys:{controller_menu:controllerMenu}},()=>say(t('settingsUi.quickSaveMenuButtonSaved')),t('settings.errSaveKey'));
             }}/>
           </Row>
           <Row label={t('settingsUi.saveLastMoments')} help={t('settingsUi.savesTheLastClipDuration')}>
             <ControllerCapture value={draft.controllerClip} onCapture={controllerClip=>{
+              if(!claim('pad','controllerClip',controllerClip))return;
               update({controllerClip});
               void persistNow({hotkeys:{controller_clip:controllerClip}},()=>say(t('settingsUi.controllerClipShortcutSaved')),t('settings.errSaveKey'));
             }}/>
           </Row>
           <Row label={t('settingsUi.screenshot')} help={t('settingsUi.takeAStillImageWith')}>
             <ControllerCapture value={draft.controllerScreenshot} onCapture={controllerScreenshot=>{
+              if(!claim('pad','controllerScreenshot',controllerScreenshot))return;
               update({controllerScreenshot});
               void persistNow({hotkeys:{controller_screenshot:controllerScreenshot}},()=>say(t('settingsUi.controllerShortcutSaved')),t('settings.errSaveKey'));
             }}/>
           </Row>
           <Row label={t('settingsUi.replayOverlay')} help={t('settingsUi.openOrCloseTheReplay')}>
             <ControllerCapture value={draft.controllerReplayOverlay} onCapture={controllerReplayOverlay=>{
+              if(!claim('pad','controllerReplayOverlay',controllerReplayOverlay))return;
               update({controllerReplayOverlay});
               void persistNow({hotkeys:{controller_replay_overlay:controllerReplayOverlay}},()=>say(t('settingsUi.controllerShortcutSaved')),t('settings.errSaveKey'));
             }}/>
@@ -1136,6 +1172,7 @@ export function Settings() {
                   notify({kind: 'error', title: t('settings.keyUnsupported'), tone: 'error', holdMs: 4000})
                 }
                 onCapture={keyOverlayKey => {
+                  if (!claim('key', 'keyOverlayKey', keyOverlayKey)) return;
                   update({keyOverlayKey});
                   void persistNow(
                     {hotkeys: {key_overlay: keyOverlayKey}},
@@ -1188,7 +1225,7 @@ export function Settings() {
                 update({padStyle});
                 void persistNow({overlay: {pad_style: padStyle}}, () => undefined, t('settings.errSaveOverlay'));
               }}
-              options={[['auto', 'Auto'], ['xbox', 'Xbox'], ['playstation', 'PlayStation']]}
+              options={[['auto', 'Auto'], ['xbox', 'Xbox'], ['playstation', 'PlayStation'], ['tarantula', 'GameSir Tarantula']]}
             />
           </Row>
           <Row label={t('settingsUi.controllerOverlayPosition')} help={t('settingsUi.pickACornerOrPress')}>
@@ -1242,6 +1279,7 @@ export function Settings() {
             />
           </Row>
           <Row label={t('settings.padOverlayKey')} help={t('settings.padOverlayKeyHelp')}>
+            <div className="binding-stack">
             <div className="key-pair">
               <KeyCapture
                 value={draft.padOverlayKey}
@@ -1249,6 +1287,7 @@ export function Settings() {
                   notify({kind: 'error', title: t('settings.keyUnsupported'), tone: 'error', holdMs: 4000})
                 }
                 onCapture={padOverlayKey => {
+                  if (!claim('key', 'padOverlayKey', padOverlayKey)) return;
                   update({padOverlayKey});
                   void persistNow(
                     {hotkeys: {pad_overlay: padOverlayKey}},
@@ -1269,6 +1308,12 @@ export function Settings() {
                 </button>
               ) : null}
             </div>
+            <ControllerCapture value={draft.controllerPadOverlay} onCapture={controllerPadOverlay=>{
+              if(!claim('pad','controllerPadOverlay',controllerPadOverlay))return;
+              update({controllerPadOverlay});
+              void persistNow({hotkeys:{controller_pad_overlay:controllerPadOverlay}},()=>say(t('settingsUi.controllerShortcutSaved')),t('settings.errSaveKey'));
+            }}/>
+          </div>
           </Row>
 
           <Row label={t('settings.recordingOnly')} help={t('settings.recordingOnlyHelp')} note={draft.padRecordingOnly ? recordingOverlayNote(status.recording_overlays?.pad) : undefined}>
@@ -1460,7 +1505,9 @@ function ClipPresets({
   maxDuration,
   onChange,
   onUnsupported,
+  canUse,
 }: {
+  canUse: (uid: string, key: string) => boolean;
   presets: ClipPreset[];
   maxDuration: number;
   onChange: (next: ClipPreset[]) => void;
@@ -1479,7 +1526,7 @@ function ClipPresets({
               value={preset.key}
               label={t('settings.presetKey')}
               onUnsupported={onUnsupported}
-              onCapture={key => patch(preset.uid, {key})}
+              onCapture={key => { if (canUse(preset.uid, key)) patch(preset.uid, {key}); }}
             />
             {preset.key ? (
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => patch(preset.uid, {key: ''})}>

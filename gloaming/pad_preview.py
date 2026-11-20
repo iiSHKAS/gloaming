@@ -3,11 +3,11 @@ from functools import lru_cache
 from io import BytesIO
 import math
 import re
-from . import pad_art_ps5, pad_art_xbox
+from . import pad_art
 
 
 def render(body):
-    layout = 'playstation' if body.get('layout') == 'playstation' else 'xbox'
+    layout = pad_art.normalize(body.get('layout'))
     buttons = body.get('buttons', {})
     axes = body.get('axes', {})
     if not isinstance(buttons, dict) or not isinstance(axes, dict):
@@ -31,7 +31,7 @@ def render(body):
 @lru_cache(maxsize=128)
 def _render(layout, held, values, accent):
     import cairo
-    art = pad_art_ps5 if layout == 'playstation' else pad_art_xbox
+    art = pad_art.get(layout)
     width, height = 400, 328
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
     cr = cairo.Context(surface)

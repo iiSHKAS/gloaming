@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import time
 
-from . import pad_events, pad_art_ps5, pad_art_xbox
+from . import pad_events, pad_art
 
 
 def render(project, height: int, destination: Path, accent: str, scale: float = 1.0):
@@ -57,7 +57,7 @@ def render(project, height: int, destination: Path, accent: str, scale: float = 
                 if state != last_state:
                     cr.set_operator(cairo.OPERATOR_CLEAR);cr.paint();cr.set_operator(cairo.OPERATOR_OVER)
                     if state is not None:
-                        art = pad_art_ps5 if state['layout'] == 'playstation' else pad_art_xbox
+                        art = pad_art.get(state['layout'])
                         art_scale = min(width/art.SIZE[0],panel_h/art.SIZE[1])
                         cr.save();cr.scale(art_scale,art_scale);cr.translate(-art.X0,-art.Y0)
                         art.draw(cr,lambda key:float(state['buttons'].get(key,False)),state['axes'],rgb,(.04,.08,.12),{})

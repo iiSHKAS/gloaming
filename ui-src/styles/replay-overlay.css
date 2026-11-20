@@ -72,7 +72,7 @@ html.replay-overlay-host,html.replay-overlay-host body,html.replay-overlay-host 
 /* Controller mode: a dedicated full-screen player. The video fills the screen and a HUD sits over it. */
 .replay-overlay-page[data-controller=true]{padding:0;background:transparent}
 /* Opens as a floating window; the fullscreen button (data-fullscreen) fills the monitor. */
-.replay-overlay-page[data-controller=true] .overlay-floating-panel{--panel-w:min(1100px,calc(100vw - 64px),calc((100dvh - 64px) * 16 / 9));width:var(--panel-w);height:calc(var(--panel-w) * 9 / 16);max-height:none;border:1px solid var(--ds-border,#34373c);border-radius:16px;background:var(--ds-surface,#101113);box-shadow:0 24px 80px #0008;overflow:hidden;display:flex;flex-direction:column}
+.replay-overlay-page[data-controller=true] .overlay-floating-panel{--panel-w:min(1680px,calc(100vw - 24px),calc((100dvh - 24px) * 16 / 9));width:var(--panel-w);height:calc(var(--panel-w) * 9 / 16);max-height:none;border:1px solid var(--ds-border,#34373c);border-radius:16px;background:var(--ds-surface,#101113);box-shadow:0 24px 80px #0008;overflow:hidden;display:flex;flex-direction:column}
 .replay-overlay-page[data-controller=true][data-fullscreen] .overlay-floating-panel{width:100%;height:100%;border:0;border-radius:0;background:transparent;box-shadow:none}
 .replay-overlay-page[data-controller=true] .replay-overlay-header,.replay-overlay-page[data-controller=true] .replay-header,.replay-overlay-page[data-controller=true] .replay-message:empty{display:none}
 .replay-overlay-page[data-controller=true] .replay-message{position:absolute;left:50%;bottom:132px;transform:translateX(-50%);z-index:5;border:0;border-radius:10px;background:#000c;font-size:15px}
@@ -173,3 +173,64 @@ html.replay-overlay-host,html.replay-overlay-host body,html.replay-overlay-host 
 .replay-overlay-page[data-fullscreen] {padding:0;background:#08090a}
 .replay-overlay-page[data-fullscreen] .overlay-floating-panel {width:100%;height:100%;max-height:none;border:0;border-radius:0;overflow:hidden;box-shadow:none}
 .replay-overlay-page[data-fullscreen] .studio-player .replay-stage {height:100dvh;max-height:none;aspect-ratio:auto;border:0;border-radius:0}
+
+.replay-overlay-page[data-fullscreen][data-tab=library] .overlay-tabbar{display:none}
+
+/* Unified shell: header with the section tabs on top, content below. 80% of the screen, any resolution. */
+.replay-overlay-page[data-controller=true] .overlay-floating-panel{width:80vw;height:80vh;min-width:0}
+.replay-overlay-page[data-controller=true][data-windowed] .overlay-floating-panel{width:100%;height:100%;border-radius:18px}
+.replay-overlay-page[data-controller=true][data-fullscreen] .overlay-floating-panel{width:100%;height:100%}
+.replay-overlay-page[data-fullscreen] .ov-header{display:none}
+.replay-overlay-page:not([data-fullscreen]) .hud-close{display:none}
+.replay-overlay-page .lab-context button i{display:none}
+
+/* Windowed: the controls sit in their own bar under the picture, never on it. */
+.replay-overlay-page[data-controller=true] .replay-stage[data-controller=true],.replay-overlay-page[data-controller=true] .studio-player .replay-stage[data-controller=true]{display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);background:#000}
+.replay-overlay-page .controller-hud{display:contents}
+.replay-overlay-page .controller-top,
+.replay-overlay-page .controller-flash,
+.replay-overlay-page .replay-stage>.replay-placeholder{grid-area:1/1}
+.replay-overlay-page .replay-stage[data-controller=true] .controller-bottom{position:relative;grid-area:2/1;left:auto;right:auto;bottom:auto;transform:none;width:100%;box-sizing:border-box;padding:10px 20px 8px;background:var(--ov-bg);border-top:1px solid var(--ov-line);color:var(--ov-text);pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-areas:'dock tl time live' 'foot foot foot foot';align-items:center;column-gap:18px;row-gap:4px}
+.replay-overlay-page .controller-timeline{margin-top:0}
+.replay-overlay-page .lab-dock{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+.replay-overlay-page .lab-footnote{margin-top:10px}
+
+/* Fullscreen: overlay HUD that fades out when idle. */
+.replay-overlay-page[data-fullscreen] .controller-top,.replay-overlay-page[data-fullscreen] .controller-bottom,.replay-overlay-page[data-fullscreen] .replay-video-badge{transition:opacity 260ms}
+.replay-overlay-page[data-fullscreen][data-idle] .controller-top,.replay-overlay-page[data-fullscreen][data-idle] .controller-bottom,.replay-overlay-page[data-fullscreen][data-idle] .replay-video-badge{opacity:0;pointer-events:none}
+.replay-overlay-page[data-fullscreen][data-idle]{cursor:none}
+
+/* One compact row: buttons | timeline | time | back/live, with the key legend as a thin line under it. */
+.replay-overlay-page .lab-context{display:contents}
+.replay-overlay-page .lab-context>span{grid-area:time;padding:5px 12px;border:1px solid var(--ov-line);border-radius:14px;background:var(--ov-bg2);color:var(--ov-text);white-space:nowrap}
+.replay-overlay-page .lab-context>button{grid-area:live;white-space:nowrap}
+.replay-overlay-page .replay-stage[data-controller=true] .controller-timeline{grid-area:tl;height:28px;padding:10px 0;margin:0}
+.replay-overlay-page .controller-tick em{display:none}
+.replay-overlay-page .lab-dock{grid-area:dock;padding:0;margin:0;gap:6px;width:auto}
+.replay-overlay-page .lab-dock .lab-play{width:44px;height:44px}
+.replay-overlay-page .lab-dock .lab-trim,.replay-overlay-page .lab-dock .lab-save,.replay-overlay-page .lab-dock .lab-duration-toggle{min-height:44px}
+.replay-overlay-page .lab-dock button{padding:8px 10px}
+.replay-overlay-page .lab-divider{height:26px}
+.replay-overlay-page .lab-footnote{grid-area:foot;margin:0;font-size:11px;gap:14px}
+.replay-overlay-page .lab-seek-hints{padding:3px 10px;border:0;background:none;box-shadow:none}
+.replay-overlay-page .lab-footnote kbd{min-width:20px;height:20px;font-size:10px}
+.replay-overlay-page .lab-seek-hint kbd{width:24px;height:22px;font-size:14px}
+
+.replay-overlay-page[data-fullscreen] .replay-stage[data-controller=true] .controller-bottom{grid-area:1/1;align-self:end;background:color-mix(in srgb,var(--ov-bg) 88%,transparent);backdrop-filter:blur(18px)}
+.replay-overlay-page{--ov-bg:#0c0d0f;--ov-bg2:#16181c;--ov-line:#ffffff1c;--ov-text:#f0f1f3;--ov-muted:#9aa0a9;--ov-hover:#252931}
+html[data-theme='light'] .replay-overlay-page{--ov-bg:#e9ebee;--ov-bg2:#dde0e4;--ov-line:#0000001f;--ov-text:#1c2025;--ov-muted:#4a505a;--ov-hover:#cfd3d8}
+.replay-overlay-page .ol-footer .hud-hint,.replay-overlay-page .ol-hints .hud-hint{color:var(--ov-muted)}
+.replay-overlay-page .ol-footer .hud-key,.replay-overlay-page .overlay-tab:not([aria-selected=true]) .hud-key{background:var(--ov-bg2);color:var(--ov-text);border-color:var(--ov-line)}
+.replay-overlay-page .controller-bottom .lab-footnote,.replay-overlay-page .controller-bottom .lab-seek-hint,.replay-overlay-page .controller-bottom .lab-seek-hint strong,.replay-overlay-page .controller-bottom .lab-shortcut{color:var(--ov-muted);text-shadow:none}
+.replay-overlay-page .controller-bottom .lab-seek-hint strong{color:var(--ov-text)}
+.replay-overlay-page .controller-bottom .lab-dock,.replay-overlay-page .controller-bottom .lab-dock button,.replay-overlay-page .controller-bottom .lab-dock kbd{color:var(--ov-text)}
+.replay-overlay-page .controller-bottom .lab-dock .lab-save,.replay-overlay-page .controller-bottom .lab-dock .lab-save-group button{color:var(--studio-on-accent)}
+.replay-overlay-page .controller-bottom .lab-dock .lab-play{color:#111720}
+html[data-theme='light'] .replay-overlay-page .controller-bottom .lab-dock .lab-play{color:var(--studio-on-accent)}
+html[data-theme] .replay-overlay-page .controller-bottom .lab-dock{background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+.replay-overlay-page .controller-bottom .controller-rail{background:color-mix(in srgb,var(--ov-text) 24%,transparent)}
+.replay-overlay-page .controller-bottom .controller-rail::before{background:var(--studio-accent)}
+.replay-overlay-page .controller-bottom .controller-tick{background:color-mix(in srgb,var(--ov-text) 40%,transparent)}
+.replay-overlay-page .controller-bottom .lab-context>button{color:var(--ov-text);background:var(--ov-bg2);border-color:var(--ov-line)}
+.replay-overlay-page .controller-bottom .lab-context>span{color:var(--ov-text)}
+.replay-overlay-page .controller-bottom .lab-dock button:disabled{opacity:.45}

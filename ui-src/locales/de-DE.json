@@ -786,6 +786,7 @@
     "clipKeyHelp": "Klicken, um neu zu belegen, dann eine Taste oder Kombination wie Alt+F9 drücken. Mit Escape abbrechen. Wird sofort gespeichert.",
     "hotkeysUnavailable": "Gloaming kann deine Tastatur gerade nicht auslesen, deshalb löst kein Hotkey aus. Meist hilft es, deinen Benutzer zur Gruppe „input“ hinzuzufügen und dich neu anzumelden.",
     "keyUnsupported": "Diese Taste lässt sich nicht belegen, nimm eine andere",
+    "shortcutInUse": "{key} wird bereits für „{where}“ verwendet. Wähle ein anderes Kürzel.",
     "clipKeyNow": "Clip-Taste ist jetzt {key}",
     "errSaveKey": "Die Taste wurde erfasst, aber nicht gespeichert",
     "clipPresets": "Weitere Clip-Hotkeys",

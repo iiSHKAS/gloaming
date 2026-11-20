@@ -173,7 +173,7 @@ def main():
     if native_gnome:
         # Match the compositor bridge's floating bounds. Fullscreen Wayland
         # windows receive an opaque black backdrop from Mutter.
-        width, height = min(1000, width - 48), min(960, height - 80)
+        width, height = int(width * 0.8), int(height * 0.8)
     win.set_default_size(width, height)
     if x11_managed:
         win.move(geo.x + (geo.width-width)//2, geo.y + (geo.height-height)//2)
@@ -199,7 +199,13 @@ def main():
         elif action == 'exit':
             win.unfullscreen()
     manager.connect('script-message-received::gloamingReplayFullscreen', page_fullscreen)
-    view = WebKit2.WebView(user_content_manager=manager)
+    # A pad press reaches the page over a websocket, not as a user gesture. WebKit's
+    # default policy then refuses to autoplay a clip with sound, so it opened paused.
+    try:
+        policies = WebKit2.WebsitePolicies(autoplay=WebKit2.AutoplayPolicy.ALLOW)
+        view = WebKit2.WebView(user_content_manager=manager, website_policies=policies)
+    except (TypeError, AttributeError):
+        view = WebKit2.WebView(user_content_manager=manager)
     # Pick up rebuilt assets even when an older daemon still serves its
     # previous immutable revision. Keep local storage and preferences.
     view.get_context().clear_cache()
@@ -246,6 +252,8 @@ def main():
     win.connect('focus-in-event', lambda *_: view.grab_focus() and None)
     win.connect('key-press-event', key)
     query = '&controller=1' if '--controller' in sys.argv else ''
+    if native_gnome:
+        query += '&windowed=1'
     if '--menu' in sys.argv:
         query = f"&saveMenu={int(sys.argv[sys.argv.index('--menu') + 1])}"
     view.load_uri(f'http://127.0.0.1:{int(sys.argv[1])}/?replayOverlay=1' + query)

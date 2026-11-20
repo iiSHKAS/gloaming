@@ -905,6 +905,7 @@
     "clipKeyHelp": "Click to rebind, then press a key or a combo like Alt+F9. Escape cancels. Saved the moment you press it.",
     "hotkeysUnavailable": "Gloaming cannot read your keyboard right now, so no hotkey will fire. Adding your user to the input group and logging back in usually fixes it.",
     "keyUnsupported": "That key cannot be bound, try another",
+    "shortcutInUse": "{key} is already used for \"{where}\". Pick a different shortcut.",
     "clipKeyNow": "Clip key is now {key}",
     "errSaveKey": "The key was captured but not saved",
     "clipPresets": "Additional clip hotkeys",
@@ -1508,6 +1509,12 @@
     "moveKeyboard": "Drag the keyboard to move it",
     "resizePanel": "Drag to resize the panel, double-click to reset",
     "selectedLength": "{time} selected",
-    "unitSec": "sec"
+    "unitSec": "sec",
+    "savedClips": "Saved clips",
+    "libraryEmpty": "No saved clips yet.",
+    "libraryFailed": "Could not load your clips.",
+    "libraryMove": "Move",
+    "libraryPage": "Page",
+    "libraryPrevNext": "Prev / next clip"
   }
 }

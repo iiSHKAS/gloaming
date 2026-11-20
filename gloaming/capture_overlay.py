@@ -13,7 +13,7 @@ import subprocess
 import tempfile
 import time
 
-from . import key_overlay, pad_art_ps5, pad_art_xbox, pad_events
+from . import key_overlay, pad_art, pad_events
 from .keys import EVDEV_TO_KEY
 from .runtime import actual_home_dir
 
@@ -160,7 +160,7 @@ class CaptureOverlay:
                 surface=cached[1]
             else:
                 surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,width,ph);cr=cairo.Context(surface)
-                art=pad_art_ps5 if pad['layout']=='playstation' else pad_art_xbox
+                art=pad_art.get(pad['layout'])
                 scale=min(width/art.SIZE[0],ph/art.SIZE[1]);cr.scale(scale,scale);cr.translate(-art.X0,-art.Y0)
                 color=accent if len(accent or '')==7 and accent.startswith('#') else '#8ab9f3'
                 rgb=tuple(int(color[i:i+2],16)/255 for i in (1,3,5))

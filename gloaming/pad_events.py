@@ -12,7 +12,8 @@ from .runtime import actual_home_dir
 PAD_DIR = actual_home_dir() / '.local/share/gloaming/pad-inputs'
 BUTTONS = frozenset(('BTN_SOUTH', 'BTN_EAST', 'BTN_NORTH', 'BTN_WEST', 'BTN_TL', 'BTN_TR',
     'BTN_TL2', 'BTN_TR2', 'BTN_SELECT', 'BTN_START', 'BTN_MODE', 'BTN_THUMBL', 'BTN_THUMBR',
-    'BTN_DPAD_UP', 'BTN_DPAD_DOWN', 'BTN_DPAD_LEFT', 'BTN_DPAD_RIGHT'))
+    'BTN_DPAD_UP', 'BTN_DPAD_DOWN', 'BTN_DPAD_LEFT', 'BTN_DPAD_RIGHT',
+    'BTN_L4', 'BTN_R4', 'BTN_T1', 'BTN_T2', 'BTN_T3', 'BTN_C1', 'BTN_C2', 'BTN_C3', 'BTN_C4', 'BTN_CAPTURE'))
 AXES = frozenset(('ls', 'rs', 'lt', 'rt'))
 
 
@@ -42,7 +43,7 @@ class PadRing:
         elif kind == 'axis' and name in AXES:
             a, b = round(max(-1, min(1, float(a))), 2), round(max(-1, min(1, float(b))), 2)
             if self.current['axes'].get(name, [0, 0]) == [a, b]: return
-        elif kind == 'layout' and name in ('xbox', 'playstation'):
+        elif kind == 'layout' and name in ('xbox', 'playstation', 'tarantula'):
             if self.current['layout'] == name: return
             a = b = 0
         else: return
@@ -101,7 +102,7 @@ def load_sidecar(slug):
             at, kind, name, a, b = event
             if not isinstance(at, (int, float)) or not math.isfinite(at) or at < last: return None
             if not ((kind == 'button' and name in BUTTONS) or (kind == 'axis' and name in AXES)
-                    or (kind == 'layout' and name in ('xbox', 'playstation'))): return None
+                    or (kind == 'layout' and name in ('xbox', 'playstation', 'tarantula'))): return None
             if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (a, b)): return None
             events.append(event); last = at
         return {**data, 'events': events}

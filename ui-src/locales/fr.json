@@ -783,6 +783,7 @@
     "clipKeyHelp": "Clique pour réassigner, puis appuie sur une touche ou une combinaison comme Alt+F9. Échap annule. Enregistré dès que tu appuies.",
     "hotkeysUnavailable": "Gloaming ne peut pas lire ton clavier pour le moment, donc aucun raccourci ne fonctionnera. Ajouter ton utilisateur au groupe input puis te reconnecter règle généralement le problème.",
     "keyUnsupported": "Cette touche ne peut pas être assignée, essaie-en une autre",
+    "shortcutInUse": "{key} est déjà utilisé pour « {where} ». Choisis un autre raccourci.",
     "clipKeyNow": "La touche de clip est maintenant {key}",
     "errSaveKey": "La touche a été capturée mais pas enregistrée",
     "clipPresets": "Raccourcis de clip supplémentaires",

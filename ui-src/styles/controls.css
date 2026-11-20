@@ -233,3 +233,7 @@
 .segmented button:focus-visible{outline:2px solid var(--studio-accent);outline-offset:2px}
 .segmented[aria-disabled=true]{opacity:.5}
 .segmented button:disabled{cursor:default}
+.binding-stack{display:flex;flex-direction:column;align-items:flex-end;gap:10px;min-width:0;max-width:100%}
+.binding-stack .controller-binding{display:flex;flex-direction:column;align-items:flex-end}
+.binding-stack .controller-binding .key-pair{justify-content:flex-end}
+.binding-stack .controller-binding small{text-align:right}

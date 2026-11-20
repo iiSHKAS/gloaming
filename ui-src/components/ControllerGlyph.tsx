@@ -61,5 +61,5 @@ export function ButtonGlyph({button, layout}: {button: string; layout: PadLayout
     BTN_SELECT: xbox ? 'View' : 'Create', BTN_START: xbox ? 'Menu' : 'Options', BTN_MODE: xbox ? 'Guide' : 'PS',
     BTN_THUMBL: 'L3', BTN_THUMBR: 'R3',
   };
-  return <PillGlyph texts={[text[button] ?? button]}/>;
+  return <PillGlyph texts={[text[button] ?? button.replace(/^BTN_/, '')]}/>;
 }

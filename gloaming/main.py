@@ -1043,7 +1043,8 @@ class GloamingDaemon:
             self.cfg.hotkeys.controller_screenshot: controller_screenshot,
             self.cfg.hotkeys.controller_replay_overlay: controller_overlay,
             self.cfg.hotkeys.controller_menu: quick_menu,
-        }, always=(self.cfg.hotkeys.controller_replay_overlay, self.cfg.hotkeys.controller_menu),
+            self.cfg.hotkeys.controller_pad_overlay: self._toggle_pad_overlay,
+        }, always=(self.cfg.hotkeys.controller_replay_overlay, self.cfg.hotkeys.controller_menu, self.cfg.hotkeys.controller_pad_overlay),
             gesture=(self.cfg.hotkeys.controller_smart,
                      {'tap': smart_tap, 'close': smart_close, 'hold': smart_menu},
                      overlay_open))
@@ -1492,7 +1493,7 @@ class GloamingDaemon:
 
     def _pad_layout(self) -> str:
         style = getattr(self, "_pad_style", "auto")
-        return style if style in ("xbox", "playstation") else self.controller.layout
+        return style if style in ("xbox", "playstation", "tarantula") else self.controller.art
 
     def _on_pad_event(self, kind: str, name: str, a, b=0.0) -> None:
         capture = getattr(getattr(self, 'recorder', None), 'capture_overlay', None)
