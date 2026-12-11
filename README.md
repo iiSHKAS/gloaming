@@ -10,7 +10,7 @@ No scenes to build, nothing to upload, no account.
 <br>
 
 <img alt="License: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue?style=for-the-badge">
-<img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-success?style=for-the-badge">
+<img alt="Version 0.5.4" src="https://img.shields.io/badge/version-0.5.4-success?style=for-the-badge">
 <img alt="Linux" src="https://img.shields.io/badge/platform-Linux-informational?style=for-the-badge">
 <img alt="Wayland and X11" src="https://img.shields.io/badge/Wayland%20%7C%20X11-supported-informational?style=for-the-badge">
 

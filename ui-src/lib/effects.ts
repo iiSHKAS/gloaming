@@ -1,5 +1,6 @@
 import {IS_SOFTWARE_RENDER} from './env';
 import {t} from './i18n';
+import {api} from './api';
 
 /**
  * How much motion and depth the window can afford to draw.
@@ -52,6 +53,14 @@ export function effectsNote(mode: EffectsMode): string {
 export function applyEffects(mode: EffectsMode): void {
   document.documentElement.classList.toggle('perf-low', effectsReduced(mode));
   if (mode === 'auto' && measured === null) probeEffects();
+}
+
+/** Apply Plasma's saved effects preference even before Settings is opened. */
+export function restoreEffects(): void {
+  void api.getAppState().then(
+    saved => applyEffects(isEffectsMode(saved.effects_mode) ? saved.effects_mode : 'auto'),
+    () => applyEffects('auto'),
+  );
 }
 
 /**

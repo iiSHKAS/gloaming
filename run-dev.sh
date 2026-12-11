@@ -14,6 +14,7 @@ if [ -f /.flatpak-info ]; then
     exec flatpak-spawn --host sh "$script_dir/run-dev.sh" "$@"
 fi
 cd "$script_dir"
+export GLOAMING_DEV_LAUNCHER="$script_dir/run-dev.sh"
 # WebKit uses GStreamer to play clips. Include locally installed parsers.
 gst_plugins="$HOME/.local/share/gloaming-dev/gstreamer-1.0"
 if [ -d "$gst_plugins" ]; then

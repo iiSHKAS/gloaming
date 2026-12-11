@@ -32,6 +32,11 @@ RUNTIME_ENV_KEYS = (
 )
 
 
+def is_plasma_desktop() -> bool:
+    desktops = os.environ.get("XDG_CURRENT_DESKTOP", "").lower().split(":")
+    return "kde" in desktops or "plasma" in desktops
+
+
 def daemon_is_running(socket_file: Path, pid_file: Path) -> bool:
     """Conservatively detect an owner, including a busy or stopping daemon."""
     try:

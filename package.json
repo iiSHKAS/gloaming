@@ -1,6 +1,6 @@
 {
   "name": "gloaming",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "private": true,
   "description": "Instant-replay game clip recorder for Linux. The app itself is Python; Node is only used to build the web UI.",
   "type": "commonjs",

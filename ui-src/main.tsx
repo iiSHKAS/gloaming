@@ -14,7 +14,8 @@ import './styles/settings.css';
 import './styles/editor.css';
 
 import {initLocale, subscribeLocale, t} from './lib/i18n';
-import {setNativeTrayLabels} from './lib/env';
+import {IS_NATIVE_PLASMA, setNativeTrayLabels} from './lib/env';
+import {restoreEffects} from './lib/effects';
 import {accentVars, resolveAccent} from './theme/gloamingTheme';
 import {initTheme, restoreTheme, useTheme} from './lib/theme';
 import {StoreProvider, useStore} from './state/store';
@@ -114,6 +115,7 @@ function Screen({view}: {view: string}) {
 initLocale();
 initTheme();
 restoreTheme();
+if (IS_NATIVE_PLASMA) restoreEffects();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

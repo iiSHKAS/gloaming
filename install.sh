@@ -194,7 +194,9 @@ install_pkgs_pacman() {
                 python-pywebview python-aiohttp python-click
                 python-evdev python-tomli-w
                 python-pyqt6 python-pyqt6-webengine python-qtpy
-                webkit2gtk-4.1 gstreamer gst-plugins-base gst-plugins-good
+                python-gobject webkit2gtk-4.1 gtk-layer-shell
+                gstreamer gst-plugins-base gst-plugins-good
+                gst-plugins-bad gst-libav
                 xdotool xorg-xprop wmctrl)
     # nvidia-smi answering already proves a driver userspace is installed, so
     # there was nothing to add. Asking for nvidia-utils by name only managed to
@@ -226,13 +228,9 @@ install_pkgs_pacman() {
         fi
     fi
 
-    # The keyboard overlay draws with GTK 3, and needs layer-shell to stay
-    # above a game on Wayland. Optional: everything else works without it.
-    for p in python-gobject python-cairo gtk-layer-shell; do
-        if pacman_repo_has_package "$p"; then
-            pkgs+=("$p")
-        fi
-    done
+    if pacman_repo_has_package python-cairo; then
+        pkgs+=(python-cairo)
+    fi
 
     ensure_pacman_packages_resolvable "${pkgs[@]}"
     sudo pacman -S --needed --noconfirm "${pkgs[@]}"
@@ -796,6 +794,8 @@ case "$PKG" in
         sudo apt-get install -y python3-gi gir1.2-webkit2-4.0 \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
             2>/dev/null || true
+        sudo apt-get install -y gstreamer1.0-plugins-bad gstreamer1.0-libav || \
+            warn "GStreamer H.264/AAC support is required for live preview in WebKit."
         ;;
     dnf)
         sudo dnf install -y \
@@ -806,12 +806,17 @@ case "$PKG" in
             python3-gobject webkit2gtk3 \
             gstreamer1 gstreamer1-plugins-base gstreamer1-plugins-good \
             2>/dev/null || true
+        for p in gstreamer1-plugins-bad-free gstreamer1-plugin-openh264; do
+            sudo dnf install -y "$p" || warn "$p unavailable; WebKit live preview may need additional codecs."
+        done
         ;;
     zypper)
         sudo zypper install -y \
             python3-gobject typelib-1_0-WebKit2-4_1 \
             gstreamer gstreamer-plugins-base gstreamer-plugins-good \
             2>/dev/null || true
+        sudo zypper install -y gstreamer-plugins-bad gstreamer-plugins-libav || \
+            warn "GStreamer H.264/AAC support is required for live preview in WebKit."
         ;;
 esac
 

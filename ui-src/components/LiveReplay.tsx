@@ -8,6 +8,7 @@ import {isOverlayWindow} from '../lib/theme';
 
 type LiveStatus = {enabled: boolean; running?: boolean; session?: string; start?: number; end?: number; playlist?: string; error?: string};
 type Range = {start: number; end: number};
+const videoPlaybackAvailable = typeof document.createElement('video').play === 'function';
 const clock = (n?: number) => n ? new Date(n * 1000).toLocaleTimeString(dateLocale(), {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '—';
 const duration = (n: number) => `${Math.floor(Math.max(0,n) / 60)}:${String(Math.floor(Math.max(0,n) % 60)).padStart(2, '0')}`;
 
@@ -35,22 +36,6 @@ export function SkipIcon({direction, seconds = 10}: {direction: 'back' | 'forwar
 
 export type InputKind = 'pad' | 'keyboard';
 
-/** Keyboard keys mapped onto the same actions the controller buttons drive. Shared by the overlay and the home player. */
-export const KEY_ACTIONS: Record<string, string> = {
-  ' ': 'BTN_SOUTH', k: 'BTN_SOUTH', Enter: 'BTN_SOUTH',
-  ArrowLeft: 'BTN_TL', ArrowRight: 'BTN_TR', j: 'BTN_TL', l: 'BTN_TR',
-  ArrowUp: 'BTN_DPAD_UP', ArrowDown: 'BTN_DPAD_DOWN',
-  c: 'BTN_WEST', s: 'BTN_NORTH', f: 'BTN_START', m: 'BTN_THUMBL', Home: 'BTN_SELECT',
-};
-/** The button a key press stands for, or undefined. Shift+arrows are the big seek. */
-export function keyAction(event: {key: string; code: string; shiftKey: boolean}): string | undefined {
-  if (event.shiftKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) return event.key === 'ArrowLeft' ? 'BTN_TL2' : 'BTN_TR2';
-  return KEY_ACTIONS[event.key.length === 1 ? event.key.toLowerCase() : event.key]
-    ?? KEY_ACTIONS[event.code.startsWith('Key') ? event.code.slice(3).toLowerCase() : event.code];
-}
-const SEEK_REPEAT = ['BTN_TL', 'BTN_TR', 'BTN_TL2', 'BTN_TR2'];
-
-
 /** One action in the HUD: a button for the mouse, with the key or pad glyph that triggers it. */
 function Hint({input, layout, pad, keys, label, onClick, tone, disabled}: {input: InputKind; layout: PadLayout; pad: PadGlyphName; keys: string; label: string; onClick?: () => void; tone?: 'primary' | 'save' | 'quiet'; disabled?: boolean}) {
   const face = input === 'pad' ? <ControllerGlyph name={pad} layout={layout}/> : <kbd className="hud-key">{keys}</kbd>;
@@ -61,7 +46,6 @@ function Hint({input, layout, pad, keys, label, onClick, tone, disabled}: {input
 
 export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false, bufferSeconds, showClipBuilder = true, compact = false, studio = false, controllerMode = false, layout = 'xbox', input = 'pad', onExit, onSaved}: {fullscreen?: boolean; onToggleFullscreen?: () => void; lens?: boolean; bufferSeconds?: number; layout?: PadLayout; input?: InputKind; onExit?: () => void; showClipBuilder?: boolean; compact?: boolean; studio?: boolean; controllerMode?: boolean; onSaved?: () => void} = {}) {
   const [clipping, setClipping] = useState(false);
-  const clippingRef = useRef(false);
   const [durationOpen,setDurationOpen]=useState(false);
   useEffect(()=>{
     if(!durationOpen)return;
@@ -94,18 +78,6 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
       window.removeEventListener('pointercancel', release);
     };
   }, [studio]);
-  // Inside the overlay window the page routes keys to us. Embedded in the app (home screen) the player listens itself, while it has focus.
-  const ownKeys = controllerMode && !isOverlayWindow();
-  const onStageKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (!ownKeys || event.metaKey || event.ctrlKey || event.altKey) return;
-    const target = event.target as HTMLElement;
-    if (target.closest('input:not([type=range]),select') || (target.closest('button') && [' ', 'Enter'].includes(event.key))) return;
-    if (event.key === 'Escape') {if (clippingRef.current) {event.preventDefault(); controllerHandler.current(new CustomEvent('gloaming-controller', {detail: 'BTN_EAST', cancelable: true}));} return;}
-    const button = keyAction(event);
-    if (!button || (event.repeat && !SEEK_REPEAT.includes(button))) return;
-    event.preventDefault();
-    controllerHandler.current(new CustomEvent('gloaming-controller', {detail: button, cancelable: true}));
-  };
   const clipBuilderId = useId();
   const builderVisible = showClipBuilder && (!studio || clipping);
   const video = useRef<HTMLVideoElement>(null);
@@ -144,7 +116,7 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(.7);
   const positionExpired = position != null && status.start != null && position < status.start;
-  const ready = Boolean(status.start != null && status.end != null && status.playlist);
+  const ready = videoPlaybackAvailable && status.start != null && status.end != null && Boolean(status.playlist);
   const beginning = status.start ?? 0;
   const edge = status.end ?? beginning;
   const available = Math.max(0, edge-beginning);
@@ -324,7 +296,6 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
     else void stage.current?.requestFullscreen().catch(()=>setMessage(t('ui.noFullscreen')));
   };
   const controllerHandler=useRef<(event:Event)=>void>(()=>{});
-  clippingRef.current=clipping;
   useEffect(()=>{
     if(!controllerMode)return;
     const forward=(event:Event)=>controllerHandler.current(event);
@@ -406,7 +377,7 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
     <button className="lab-play" aria-label={!ready?t('ui.enableReplay'):paused?t('ui.play'):t('ui.pause')} disabled={busy||positionExpired} onClick={()=>press('BTN_SOUTH')}><ReplayIcon name={paused?'play':'pause'}/>{labKey('south','Space')}</button>
     <span className="lab-divider"/>
     {clipping ? <div className="lab-boundaries"><button disabled={!ready||busy} onClick={()=>press('BTN_DPAD_UP')}><span>{t('ui.start')}<b>−{duration(Math.max(0,edge-range.start))}</b></span>{labKey('dpad-up','↑')}</button><span className="lab-range-arrow">→</span><button disabled={!ready||busy} onClick={()=>press('BTN_DPAD_DOWN')}><span>{t('ui.end')}<b>{range.end>=edge-.5?t('ui.live'):`−${duration(Math.max(0,edge-range.end))}`}</b></span>{labKey('dpad-down','↓')}</button></div>
-      : <button className="lab-trim" title={t('ui.trimClip')+(input==='pad'?'':' (C)')} aria-label={t('ui.trimClip')} disabled={!ready||busy} onClick={()=>{setDurationOpen(false);press('BTN_WEST');}}><ReplayIcon name="cut"/><span>{t('ui.trimClip')}</span>{labKey('west','C')}</button>}
+      : <button className="lab-trim" disabled={!ready||busy} onClick={()=>{setDurationOpen(false);press('BTN_WEST');}}><ReplayIcon name="cut"/><span>{t('ui.trimClip')}</span>{labKey('west','C')}</button>}
     <div className="lab-save-group"><button className="lab-save" disabled={!validRange||busy} onClick={()=>{setDurationOpen(false);press('BTN_NORTH');}}><ReplayIcon name="save"/><span>{busy?t('ui.saving'):t('ui.saveClip')}</span>{labKey('north','S')}</button>
       {!clipping&&<div className="lab-duration"><button className="lab-duration-toggle" disabled={!ready||busy} aria-label={t('ui.chooseClipDuration')} aria-expanded={durationOpen} onClick={()=>setDurationOpen(!durationOpen)}>{duration(preset)} <span>⌃</span></button>
         {durationOpen&&<div className="lab-duration-menu" role="group" aria-label={t('ui.clipDuration')}><span>{t('ui.keepTheLast')}</span>{[15,30,60,120].map(n=><button key={n} aria-pressed={preset===n} onClick={()=>{setPreset(n);setSelection(undefined);setDurationOpen(false);}}>{n<60?t('ui.nSeconds',{count:n}):t('ui.nMinutes',{count:n/60})}<span>{preset===n?'✓':''}</span></button>)}</div>}
@@ -422,7 +393,7 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
       <div className="controller-tools">
         <button type="button" className="replay-tool-shortcut" onMouseDown={e=>e.preventDefault()} aria-label={muted?t('ui.unmute'):t('ui.mute')} aria-pressed={muted} aria-keyshortcuts="M" title={`${muted?t('ui.unmute'):t('ui.mute')} (${input==='pad'?t('ui.lrL3'):'M'})`} onClick={()=>press('BTN_THUMBL')}><ReplayIcon name={muted?'mute':'sound'}/><span className="replay-tool-key" aria-hidden="true">{input==='pad'?<ButtonGlyph button="BTN_THUMBL" layout={layout}/>:<kbd>M</kbd>}</span></button>
         <button type="button" className="replay-tool-shortcut" aria-label={fullscreen?t('ui.exitFullscreen'):t('ui.fullscreen')} aria-pressed={fullscreen} aria-keyshortcuts="F" title={t('ui.lrToggleFullscreen',{key:input==='pad'?(layout==='playstation'?t('ui.options'):t('ui.menu')):'F'})} onClick={()=>press('BTN_START')}><ReplayIcon name="expand"/><span className="replay-tool-key" aria-hidden="true">{input==='pad'?<ButtonGlyph button="BTN_START" layout={layout}/>:<kbd>F</kbd>}</span></button>
-        {onExit&&<button type="button" className="hud-close" aria-label={t('ui.close')} title={t('ui.closeEsc')} onClick={onExit}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>}
+        {onExit&&<button type="button" aria-label={t('ui.close')} title={t('ui.closeEsc')} onClick={onExit}><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>}
       </div>
     </div>
     {flash&&<div key={flash.id} className="controller-flash">{flash.text}</div>}
@@ -466,7 +437,7 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
   </div>;
   // On the home screen the clip tools sit under the picture so they never cover it;
   // over a game (the replay overlay window, fullscreen) they stay on the video.
-  const belowVideo = studio && !isOverlayWindow() && !lens;
+  const belowVideo = studio && !isOverlayWindow();
   const clipBuilder = builderVisible && (compact || studio) && <aside id={clipBuilderId} className="overlay-cutbar" aria-label={t('ui.createAClip')}>
         <div className="overlay-cut-presets"><span>{t('ui.quickSelect')}</span>{[15,30,60].map(n=><button key={n} disabled={!ready||busy} onClick={()=>{setPreset(n);setSelection({start:Math.max(beginning,playhead-n),end:playhead});setTrimWindow({start:Math.max(beginning,playhead-n-15),end:Math.min(edge,playhead+15)});previewEnd.current=null;}}>{n<60?t('ui.secondsShort',{n}):t('ui.minutesShort',{n:1})}</button>)}<button className="overlay-history-toggle" disabled={!ready||busy} onClick={()=>setTrimWindow(trimWindow?undefined:{start:Math.max(beginning,range.start-15),end:Math.min(edge,range.end+15)})}>{trimWindow?t('ui.fullHistory'):t('ui.zoomToClip')}</button><span className="overlay-cut-tip">{t('ui.dragTheHandlesToTrim')}</span></div>
         <div className="overlay-cut-actions">
@@ -541,8 +512,8 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
     <header className="replay-header"><div className="replay-header-title"><span className="replay-indicator" data-running={status.running}/><h2>{t('ui.liveReplay')}</h2><span className="replay-chip">{bufferSeconds ? t('ui.lrMinBuffer',{n:Math.round(bufferSeconds/60)}) : t('ui.lrReplayBuffer')}</span></div><span className="replay-capacity">{t('ui.lrAvailable',{time:duration(available)})}</span></header>
     <div className="replay-workspace">
       <div className="replay-monitor">
-        <div ref={stage} className="replay-stage" data-controller={controllerMode || undefined} tabIndex={ownKeys ? -1 : undefined} onKeyDown={onStageKey}
-          onPointerMove={revealControls} onPointerEnter={e=>{revealControls();if(ownKeys&&(!document.activeElement||document.activeElement===document.body))e.currentTarget.focus({preventScroll:true});}}
+        <div ref={stage} className="replay-stage" data-controller={controllerMode || undefined}
+          onPointerMove={revealControls} onPointerEnter={revealControls}
           onPointerLeave={()=>{if(studio && !draggingControl.current) setControlsVisible(false);}}
           onFocusCapture={revealControls} onBlurCapture={revealControls}>
           <video ref={video} className="live-replay-video" playsInline muted={muted} preload="metadata" hidden={!ready || positionExpired}
@@ -550,7 +521,9 @@ export function LiveReplay({fullscreen = false, onToggleFullscreen, lens = false
             onWaiting={()=>setBuffering(true)} onCanPlay={()=>setBuffering(false)} onSeeked={()=>{setBuffering(false);const next=pendingSeek.current;pendingSeek.current=null;if(next)jump(next.target,next.keep);}}
             onPlay={()=>setPaused(false)} onPause={()=>{setPaused(true);setFollowing(false);}}
             onTimeUpdate={()=>{if(controllerMode&&(video.current?.seeking||(controllerSeek.current&&performance.now()-controllerSeek.current.at<250)))return;const value=currentDate();if(value!=null){setPosition(value);if(!following&&!video.current?.paused&&!(controllerSeek.current&&performance.now()-controllerSeek.current.at<1500)&&edge-value<10)setFollowing(true);if(previewEnd.current!=null && value>=previewEnd.current){video.current?.pause();previewEnd.current=null;}}}}/>
-          {(!ready || positionExpired) && <div className="replay-placeholder"><span className="replay-placeholder-icon"><ReplayIcon name="play"/></span><h3>{positionExpired?t('ui.thisMomentHasExpired'):!loaded?t('ui.connectingToYourScreen'):status.enabled?t('ui.yourReplayIsWarmingUp'):t('ui.neverMissTheMoment')}</h3><p>{positionExpired?t('ui.jumpBackToLiveTo'):status.enabled?t('ui.yourReplayHistoryWillAppear'):t('ui.revisitYourScreenFindThe')}</p>{!status.enabled&&loaded&&<button className="btn" disabled={busy} onClick={()=>void enable()}>{t('ui.startLiveReplay')}</button>}{positionExpired&&<button className="btn" onClick={goLive}>{t('ui.goLive')}</button>}</div>}
+          {!videoPlaybackAvailable
+            ? <div className="replay-placeholder" role="status"><p>{t('ui.noLivePlayback')}</p></div>
+            : (!ready || positionExpired) && <div className="replay-placeholder"><span className="replay-placeholder-icon"><ReplayIcon name="play"/></span><h3>{positionExpired?t('ui.thisMomentHasExpired'):!loaded?t('ui.connectingToYourScreen'):status.enabled?t('ui.yourReplayIsWarmingUp'):t('ui.neverMissTheMoment')}</h3><p>{positionExpired?t('ui.jumpBackToLiveTo'):status.enabled?t('ui.yourReplayHistoryWillAppear'):t('ui.revisitYourScreenFindThe')}</p>{!status.enabled&&loaded&&<button className="btn" disabled={busy} onClick={()=>void enable()}>{t('ui.startLiveReplay')}</button>}{positionExpired&&<button className="btn" onClick={goLive}>{t('ui.goLive')}</button>}</div>}
           {ready && !positionExpired && <div className="replay-video-badge"><i/>{following?t('ui.lrLive'):t('ui.lrAgo',{time:duration(edge-playhead)})}</div>}
           {controllerMode ? controllerPanel : studio ? <div className="studio-video-controls" data-clipping={builderVisible || undefined}
             data-visible={controlsVisible || busy} onPointerDown={()=>{draggingControl.current=true;revealControls();}}>

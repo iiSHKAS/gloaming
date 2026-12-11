@@ -1509,12 +1509,6 @@
     "moveKeyboard": "Drag the keyboard to move it",
     "resizePanel": "Drag to resize the panel, double-click to reset",
     "selectedLength": "{time} selected",
-    "unitSec": "sec",
-    "savedClips": "Saved clips",
-    "libraryEmpty": "No saved clips yet.",
-    "libraryFailed": "Could not load your clips.",
-    "libraryMove": "Move",
-    "libraryPage": "Page",
-    "libraryPrevNext": "Prev / next clip"
+    "unitSec": "sec"
   }
 }

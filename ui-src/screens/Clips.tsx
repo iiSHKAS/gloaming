@@ -6,6 +6,7 @@ import {useStore} from '../state/store';
 import {useClipActions} from '../state/clipActions';
 import {useImageActions} from '../state/imageActions';
 import {api} from '../lib/api';
+import {IS_NATIVE_PLASMA} from '../lib/env';
 import {t} from '../lib/i18n';
 import {ClipCard, type CardSelect} from '../components/ClipCard';
 import {ImageCard} from '../components/ImageCard';
@@ -16,6 +17,8 @@ import {IconMore} from '../components/Icons';
 
 type Layout = 'grid' | 'list';
 const SORTS = ['latest', 'oldest', 'duration'];
+const INITIAL_CLIP_COUNT = 12;
+const CLIP_BATCH_SIZE = 24;
 // The library remembers how it was last viewed. Held here as well as on the
 // daemon, so coming back to the screen does not wait on a round trip.
 let viewPrefs: {sort: string; layout: Layout} | null = null;
@@ -66,6 +69,22 @@ export function Clips() {
     void api.setAppState({library_layout: next}).catch(() => undefined);
   };
   const sortedClips = [...visibleClips].sort((a,b) => sort === 'duration' ? (b.duration ?? 0)-(a.duration ?? 0) : (sort === 'oldest' ? 1 : -1)*(Date.parse(a.created_at)-Date.parse(b.created_at)));
+  const [renderLimit, setRenderLimit] = useState(INITIAL_CLIP_COUNT);
+  const batchMarker = useRef<HTMLDivElement>(null);
+  const loadMoreClips = IS_NATIVE_PLASMA && images.length === 0
+    && typeof IntersectionObserver === 'function' && sortedClips.length > renderLimit;
+  const renderedClips = loadMoreClips ? sortedClips.slice(0, renderLimit) : sortedClips;
+  useEffect(() => {
+    const marker = batchMarker.current;
+    if (!marker) return;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      setRenderLimit(limit => limit + CLIP_BATCH_SIZE);
+    }, {root: marker.closest('.frame-content'), rootMargin: '0px 0px 240px'});
+    observer.observe(marker);
+    return () => observer.disconnect();
+  }, [layout, loadMoreClips, prefsReady, renderLimit]);
 
   // Bulk selection. Keys are "c:slug" for clips and "i:slug" for images, in on-screen order.
   const [selectMode, setSelectMode] = useState(false);
@@ -261,7 +280,7 @@ export function Clips() {
 
       {count > 0 && prefsReady ? (
         <div key={layout} className={`clip-grid library-cards ${layout === 'list' ? 'library-list' : ''}`}>
-          {sortedClips.map(clip => (
+          {renderedClips.map(clip => (
             <ClipCard
               key={clip.slug}
               clip={clip}
@@ -271,6 +290,7 @@ export function Clips() {
               select={selectFor(`c:${clip.slug}`)}
             />
           ))}
+          {loadMoreClips && <div ref={batchMarker} className="library-batch-marker" aria-hidden="true" />}
         </div>
       ) : null}
 

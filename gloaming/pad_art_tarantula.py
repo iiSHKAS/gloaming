@@ -136,6 +136,20 @@ def _logo():
     return cairo.ImageSurface.create_from_png(str(files("gloaming") / "data" / "tarantula_logo.png"))
 
 
+@lru_cache(maxsize=4)
+def _logo_at(pixels: int):
+    """The logo at the size it is shown: scaling it down every frame took most of the frame."""
+    import cairo
+    logo = _logo()
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, pixels, pixels)
+    cr = cairo.Context(surface)
+    cr.scale(pixels / logo.get_width(), pixels / logo.get_width())
+    cr.set_source_surface(logo, 0, 0)
+    cr.get_source().set_filter(cairo.FILTER_BEST)
+    cr.paint()
+    return surface
+
+
 def draw(cr, held, axes, accent, on_accent, scheme) -> None:
     import cairo
 
@@ -357,10 +371,9 @@ def draw(cr, held, axes, accent, on_accent, scheme) -> None:
     cr.arc(500, 398, 30, 0, 2 * math.pi); cr.set_source_rgb(*_mix((.95, .46, .30), lit, t)); cr.fill_preserve()
     cr.set_source_rgb(.86, .30, .16); cr.set_line_width(2); cr.stroke()
     cr.arc(500, 398, 26, 0, 2 * math.pi); cr.set_source_rgb(*_mix((.97, .96, .94), lit, t * .8)); cr.fill()
-    logo = _logo()
-    k = 46 / logo.get_width()
-    cr.save(); cr.translate(500 - 23, 398 - 23); cr.scale(k, k)
-    cr.set_source_surface(logo, 0, 0); cr.get_source().set_filter(cairo.FILTER_BEST); cr.paint(); cr.restore()
+    pixels = max(1, round(math.hypot(*cr.user_to_device_distance(46, 0)) * cr.get_target().get_device_scale()[0]))
+    cr.save(); cr.translate(500 - 23, 398 - 23); cr.scale(46 / pixels, 46 / pixels)
+    cr.set_source_surface(_logo_at(pixels), 0, 0); cr.paint(); cr.restore()
 
     # Charging port.
     cr.save(); cr.translate(500, 489); cr.scale(10, 4); cr.arc(0, 0, 1, 0, 2 * math.pi); cr.restore()

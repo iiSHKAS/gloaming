@@ -29,9 +29,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from glob import glob
 from typing import Callable, Coroutine
 
-import evdev
 from evdev import InputDevice, categorize, ecodes
 
 from .config import MODIFIER_CANON, MODIFIER_KEYS, normalize_combo
@@ -114,7 +114,7 @@ class HotkeyListener:
         self._attach_new_keyboards(initial=True)
         if not self._listeners:
             log.warning(
-                "No keyboard devices found in /dev/input/. "
+                "No readable keyboard devices found in /dev/input/. "
                 "Ensure the udev uaccess rule is installed, then run: "
                 "sudo udevadm control --reload && sudo udevadm trigger. "
                 "Gloaming keeps watching for keyboards every %.0f s.",
@@ -285,13 +285,15 @@ def _find_keyboards(skip_paths: set[str] | None = None) -> list[InputDevice]:
     """Return readable /dev/input keyboards, skipping already-known paths."""
     skip = skip_paths or set()
     devices: list[InputDevice] = []
-    for path in evdev.list_devices():
+    # evdev.list_devices() normally filters out read-only nodes. InputDevice
+    # can open those nodes and read hotkeys without write access.
+    for path in glob("/dev/input/event*"):
         if path in skip:
             continue
         try:
             dev = InputDevice(path)
-        except (PermissionError, OSError):
-            # Not readable, user not in input group, or device vanished.
+        except OSError:
+            # The device is unreadable or went away while scanning.
             continue
         try:
             # Require that the device has at least some normal keys.

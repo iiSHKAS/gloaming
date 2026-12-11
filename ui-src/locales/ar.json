@@ -1573,12 +1573,6 @@
     "moveKeyboard": "اسحب لوحة المفاتيح لتحريكها",
     "resizePanel": "اسحب لتغيير عرض اللوحة، وانقر مرتين لإعادتها",
     "selectedLength": "المحدد: {time}",
-    "unitSec": "ث",
-    "savedClips": "اللقطات المحفوظة",
-    "libraryEmpty": "لا توجد لقطات محفوظة بعد.",
-    "libraryFailed": "تعذّر تحميل اللقطات.",
-    "libraryMove": "تنقّل",
-    "libraryPage": "صفحة",
-    "libraryPrevNext": "اللقطة السابقة / التالية"
+    "unitSec": "ث"
   }
 }

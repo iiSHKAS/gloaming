@@ -6,6 +6,8 @@ import os
 import sys
 from pathlib import Path
 
+from .runtime import is_plasma_desktop
+
 log = logging.getLogger(__name__)
 
 
@@ -79,24 +81,47 @@ def main():
     # Prefer native Wayland with the GNOME compositor bridge. Other Wayland
     # desktops use layer-shell; XWayland remains a compatibility fallback.
     desktop = os.environ.get('XDG_CURRENT_DESKTOP', '').lower()
-    native_gnome = ('gnome' in desktop and bool(os.environ.get('WAYLAND_DISPLAY'))
-                    and (gnome_bridge_available() or os.environ.get('GLOAMING_REPLAY_BACKEND') == 'native'))
+    gnome = 'gnome' in desktop
+    plasma = is_plasma_desktop()
+    wayland_session = bool(os.environ.get('WAYLAND_DISPLAY'))
+    backend = os.environ.get('GLOAMING_REPLAY_BACKEND')
+    native_gnome = (gnome and wayland_session
+                    and (gnome_bridge_available() or backend == 'native'))
+    layer_session = wayland_session and not gnome and backend != 'x11'
     if native_gnome:
         os.environ['GDK_BACKEND'] = 'wayland'
         # Do not inherit X11 scale overrides: GDK negotiates each Wayland output.
         os.environ.pop('GDK_SCALE', None)
         os.environ.pop('GDK_DPI_SCALE', None)
-    elif 'gnome' in desktop and os.environ.get('DISPLAY'):
+    elif gnome and os.environ.get('DISPLAY'):
         log.warning('Native replay bridge is inactive; XWayland fallback may blur at fractional scale. '
                     'Gloaming installs gloaming-overlay@iishkas.github.io on first start; sign out and in once to activate it.')
         os.environ['GDK_BACKEND'] = 'x11'
+    elif layer_session:
+        # The overlay has its own process. Use its Wayland connection even
+        # when the main window or its launcher uses XWayland.
+        os.environ['GDK_BACKEND'] = 'wayland,x11'
+        os.environ.pop('GDK_SCALE', None)
+        os.environ.pop('GDK_DPI_SCALE', None)
+    elif not gnome and backend == 'x11':
+        os.environ['GDK_BACKEND'] = 'x11'
+    # Without DMABUF WebKit draws the whole monitor-sized surface on the CPU and
+    # the panel stutters. Only NVIDIA needs that (protocol error on Wayland).
+    if layer_session and plasma and (Path('/proc/driver/nvidia/version').exists()
+                                     or os.environ.get('GLOAMING_WEBVIEW_SOFTWARE') == '1'):
+        os.environ.setdefault('WEBKIT_DISABLE_DMABUF_RENDERER', '1')
     plugins = Path.home() / '.local/share/gloaming-dev/gstreamer-1.0'
     if plugins.is_dir():
         os.environ['GST_PLUGIN_PATH'] = str(plugins) + ':' + os.environ.get('GST_PLUGIN_PATH', '')
     import gi
     gi.require_version('Gtk', '3.0')
     gi.require_version('Gdk', '3.0')
-    gi.require_version('WebKit2', '4.1')
+    try:
+        gi.require_version('WebKit2', '4.1')
+    except ValueError:
+        if gnome or not (plasma or layer_session):
+            raise
+        gi.require_version('WebKit2', '4.0')
     from gi.repository import Gtk, Gdk, GLib, WebKit2
     display = Gdk.Display.get_default()
     if display is None:
@@ -113,8 +138,10 @@ def main():
             pass
         if layer is None:
             if os.environ.get('DISPLAY'):
-                os.execve(sys.executable, [sys.executable, '-m', 'gloaming.replay_overlay', *sys.argv[1:]], dict(os.environ, GDK_BACKEND='x11'))
-            raise RuntimeError('Replay overlay requires layer-shell or XWayland')
+                log.warning('Replay overlay: layer-shell unavailable; using XWayland')
+                os.execve(sys.executable, [sys.executable, '-m', 'gloaming.replay_overlay', *sys.argv[1:]],
+                          dict(os.environ, GDK_BACKEND='x11', GLOAMING_REPLAY_BACKEND='x11'))
+            raise RuntimeError('Replay overlay requires gtk-layer-shell and compositor support on this Wayland session')
     from .config import load as load_config
     recording = load_config().recording
     app = None
@@ -173,7 +200,7 @@ def main():
     if native_gnome:
         # Match the compositor bridge's floating bounds. Fullscreen Wayland
         # windows receive an opaque black backdrop from Mutter.
-        width, height = int(width * 0.8), int(height * 0.8)
+        width, height = min(1000, width - 48), min(960, height - 80)
     win.set_default_size(width, height)
     if x11_managed:
         win.move(geo.x + (geo.width-width)//2, geo.y + (geo.height-height)//2)
@@ -199,13 +226,7 @@ def main():
         elif action == 'exit':
             win.unfullscreen()
     manager.connect('script-message-received::gloamingReplayFullscreen', page_fullscreen)
-    # A pad press reaches the page over a websocket, not as a user gesture. WebKit's
-    # default policy then refuses to autoplay a clip with sound, so it opened paused.
-    try:
-        policies = WebKit2.WebsitePolicies(autoplay=WebKit2.AutoplayPolicy.ALLOW)
-        view = WebKit2.WebView(user_content_manager=manager, website_policies=policies)
-    except (TypeError, AttributeError):
-        view = WebKit2.WebView(user_content_manager=manager)
+    view = WebKit2.WebView(user_content_manager=manager)
     # Pick up rebuilt assets even when an older daemon still serves its
     # previous immutable revision. Keep local storage and preferences.
     view.get_context().clear_cache()
@@ -218,6 +239,10 @@ def main():
         WebKit2.UserStyleLevel.USER, None, None))
     view.get_settings().set_enable_mediasource(True)
     view.get_settings().set_media_playback_requires_user_gesture(False)
+    if not gnome and (layer or plasma):
+        from .webkit_media import disable_media_if_audio_sink_missing
+
+        disable_media_if_audio_sink_missing(view)
     def navigation(_view, decision, kind):
         if kind == WebKit2.PolicyDecisionType.NAVIGATION_ACTION:
             uri = decision.get_navigation_action().get_request().get_uri()
@@ -252,8 +277,6 @@ def main():
     win.connect('focus-in-event', lambda *_: view.grab_focus() and None)
     win.connect('key-press-event', key)
     query = '&controller=1' if '--controller' in sys.argv else ''
-    if native_gnome:
-        query += '&windowed=1'
     if '--menu' in sys.argv:
         query = f"&saveMenu={int(sys.argv[sys.argv.index('--menu') + 1])}"
     view.load_uri(f'http://127.0.0.1:{int(sys.argv[1])}/?replayOverlay=1' + query)

@@ -19,6 +19,9 @@ export const IS_NATIVE: boolean = (() => {
   return typeof (window as {pywebview?: unknown}).pywebview !== 'undefined';
 })();
 
+export const IS_NATIVE_PLASMA = IS_NATIVE && new URLSearchParams(location.search).get('plasma') === '1';
+if (IS_NATIVE_PLASMA) document.documentElement.classList.add('plasma-native');
+
 /** The native window turned its system title bar off, so the page draws one. */
 export const IS_CUSTOM_CHROME: boolean = (() => {
   try {

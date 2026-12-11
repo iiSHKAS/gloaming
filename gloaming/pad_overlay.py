@@ -40,10 +40,10 @@ class PadOverlay(Overlay):
                 self.layout = layout
                 self._resize()
                 self._place()
-            self.area.queue_draw()
+            self._changed()
         elif kind == "axis":
             self.axes = {**self.axes, str(message.get("a")): (float(message.get("x", 0) or 0), float(message.get("y", 0) or 0))}
-            self.area.queue_draw()
+            self._changed()
         else:
             super()._handle(message)
 

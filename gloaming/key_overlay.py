@@ -32,6 +32,7 @@ import traceback
 from importlib.resources import files as _pkg_files
 
 from .keys import LAYOUT
+from .runtime import is_plasma_desktop
 
 PRESETS = ("bottom-left", "bottom-right", "top-left", "top-right", "bottom-center")
 EDGE = 32
@@ -242,6 +243,12 @@ class Overlay:
         self.progress: dict[str, float] = {}
         self.last_tick = time.monotonic()
         self.animating = False
+        self.shown = False
+        # The painted panel. Kept until its content changes, because moving it
+        # asks for a redraw each time and the gamepad is slow to paint.
+        self.snapshot = None
+        # Layer-shell only: the still surface that takes the pointer in move mode.
+        self.catcher = None
 
         # WAYLAND_DISPLAY remains set in an XWayland process. Inspect the
         # actual GDK connection, not the session environment.
@@ -278,7 +285,7 @@ class Overlay:
         if self.layer:
             L = self.layer
             L.init_for_window(win)
-            L.set_namespace(win, self.NAMESPACE)
+            L.set_namespace(win, self._namespace())
             L.set_layer(win, L.Layer.OVERLAY)
             L.set_keyboard_mode(win, L.KeyboardMode.NONE)
             L.set_exclusive_zone(win, -1)
@@ -298,11 +305,12 @@ class Overlay:
         self.area = area
         self._resize()
         self._place()
-        win.show_all()
         # GTK may reset an X11 input shape while mapping/resizing the window.
         win.connect("map-event", lambda *_: self._apply_input_region())
         win.connect("size-allocate", lambda *_: self._apply_input_region())
-        self._apply_input_region()
+        # Wait for the saved position, or the panel shows in the default corner
+        # and then jumps. The timeout covers a parent that never sends one.
+        GLib.timeout_add(1000, self._show)
 
         self._pending = b""
         os.set_blocking(sys.stdin.fileno(), False)
@@ -310,6 +318,18 @@ class Overlay:
         GLib.io_add_watch(channel, GLib.PRIORITY_DEFAULT, GLib.IOCondition.IN | GLib.IOCondition.HUP,
                           self._on_stdin)
         self.emit({"t": "ready", "backend": "layer-shell" if self.layer else "x11"})
+
+    def _namespace(self) -> str:
+        # KWin treats an unknown namespace as an ordinary window and animates its
+        # opening and moves. An on-screen display is only faded.
+        return "on-screen-display" if is_plasma_desktop() else self.NAMESPACE
+
+    def _show(self) -> bool:
+        if not self.shown:
+            self.shown = True
+            self.win.show_all()
+            self._apply_input_region()
+        return False
 
     # ── protocol ──────────────────────────────────────────────────────────
 
@@ -349,7 +369,7 @@ class Overlay:
             self._animate()
         elif kind == "style":
             self.scheme = ramp_for(str(message.get("accent", "")))
-            self.area.queue_draw()
+            self._changed()
         elif kind == "place":
             self.scale = max(0.5, min(float(message.get("scale", 1.0) or 1.0), 3.0))
             position = str(message.get("position", "bottom-left"))
@@ -357,10 +377,17 @@ class Overlay:
             self.custom = (int(message.get("x", EDGE) or 0), int(message.get("y", EDGE) or 0))
             self._resize()
             self._place()
+            if not self.shown:
+                # Let the messages sent along with this one (the pad layout) land first.
+                self.GLib.timeout_add(50, self._show)
         elif kind == "move":
             self.moving = bool(message.get("on"))
+            self.drag_from = None
+            if self.layer:
+                self._show()
+                self._catch(self.moving)
             self._apply_input_region()
-            self.area.queue_draw()
+            self._changed()
 
     # ── geometry ──────────────────────────────────────────────────────────
 
@@ -406,10 +433,72 @@ class Overlay:
                     L.set_margin(self.win, side, EDGE)
             for edge, on in edges.items():
                 L.set_anchor(self.win, edge, on)
+            self._catch_region()
             return
         geo = self._monitor_geometry()
         x, y = self._preset_xy()
         self.win.move(geo.x + x, geo.y + y)
+
+    # ── dragging on layer-shell ───────────────────────────────────────────
+
+    def _catch(self, on: bool) -> None:
+        """Dragging by the panel's own events moves the surface under the pointer
+        while they are in flight, so it jumped around. A monitor-sized surface
+        that never moves or repaints takes the pointer instead, and the
+        compositor moves the small panel, which costs no drawing at all."""
+        if not on:
+            if self.catcher is not None:
+                self.catcher.destroy()
+                self.catcher = None
+            return
+        if self.catcher is not None:
+            return
+        import cairo
+
+        Gtk, Gdk, L = self.Gtk, self.Gdk, self.layer
+        self.catcher = win = Gtk.Window()
+        win.set_app_paintable(True)
+        visual = win.get_screen().get_rgba_visual()
+        if visual is not None:
+            win.set_visual(visual)
+        L.init_for_window(win)
+        L.set_namespace(win, self._namespace())
+        L.set_layer(win, L.Layer.OVERLAY)
+        L.set_keyboard_mode(win, L.KeyboardMode.NONE)
+        L.set_exclusive_zone(win, -1)
+        for edge in (L.Edge.TOP, L.Edge.BOTTOM, L.Edge.LEFT, L.Edge.RIGHT):
+            L.set_anchor(win, edge, True)
+        panel = self.win.get_window()
+        monitor = panel and Gdk.Display.get_default().get_monitor_at_window(panel)
+        if monitor is not None:
+            L.set_monitor(win, monitor)
+
+        def clear(_widget, cr):
+            cr.set_operator(cairo.OPERATOR_SOURCE)
+            cr.set_source_rgba(0, 0, 0, 0)
+            cr.paint()
+            return True
+
+        win.connect("draw", clear)
+        win.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK
+                       | Gdk.EventMask.POINTER_MOTION_MASK)
+        win.connect("button-press-event", self._on_press)
+        win.connect("button-release-event", self._on_release)
+        win.connect("motion-notify-event", self._on_motion)
+        win.connect("map-event", lambda *_: self._catch_region())
+        win.connect("size-allocate", lambda *_: self._catch_region())
+        win.show()
+
+    def _catch_region(self) -> None:
+        """Only the panel's rectangle takes clicks, so Done stays reachable."""
+        window = self.catcher and self.catcher.get_window()
+        if window is None or self.drag_from is not None:
+            return   # the pointer is grabbed during a drag
+        import cairo
+        window.input_shape_combine_region(
+            cairo.Region(cairo.RectangleInt(*self._preset_xy(), *self.panel())), 0, 0)
+        # The region takes effect with the next frame: ask for a tiny one.
+        self.catcher.queue_draw_area(0, 0, 1, 1)
 
     # ── input ─────────────────────────────────────────────────────────────
 
@@ -420,7 +509,7 @@ class Overlay:
         window = self.win.get_window()
         if window is None:
             return
-        if self.moving:
+        if self.moving and not self.layer:
             width, height = self.panel()
             region = cairo.Region(cairo.RectangleInt(0, 0, width, height))
         else:
@@ -434,7 +523,11 @@ class Overlay:
             self.custom = self._preset_xy()
             self.position = "custom"
             self._place()
-        self.drag_from = (event.x, event.y) if self.layer else (event.x_root, event.y_root)
+        if self.layer:
+            # The grab point inside the panel; the catcher's coordinates are the monitor's.
+            self.drag_from = (event.x - self.custom[0], event.y - self.custom[1])
+        else:
+            self.drag_from = (event.x_root, event.y_root)
         return True
 
     def _on_motion(self, _widget, event) -> bool:
@@ -443,15 +536,13 @@ class Overlay:
         geo = self._monitor_geometry()
         width, height = self.panel()
         if self.layer:
-            # Surface coordinates: after each margin change the surface sits
-            # under the pointer again, so the offset from the grab point is
-            # this motion's distance.
-            dx, dy = event.x - self.drag_from[0], event.y - self.drag_from[1]
+            x, y = event.x - self.drag_from[0], event.y - self.drag_from[1]
         else:
-            dx, dy = event.x_root - self.drag_from[0], event.y_root - self.drag_from[1]
+            x = self.custom[0] + event.x_root - self.drag_from[0]
+            y = self.custom[1] + event.y_root - self.drag_from[1]
             self.drag_from = (event.x_root, event.y_root)
-        x = int(max(0, min(self.custom[0] + dx, geo.width - width)))
-        y = int(max(0, min(self.custom[1] + dy, geo.height - height)))
+        x = int(max(0, min(x, geo.width - width)))
+        y = int(max(0, min(y, geo.height - height)))
         if (x, y) != self.custom:
             self.custom = (x, y)
             self._place()
@@ -461,6 +552,8 @@ class Overlay:
         if not self.moving or self.drag_from is None or event.button != 1:
             return False
         self.drag_from = None
+        self._changed()
+        self._catch_region()
         self.emit({"t": "moved", "x": self.custom[0], "y": self.custom[1]})
         return True
 
@@ -484,14 +577,29 @@ class Overlay:
             nxt = min(target, current + step) if target > current else max(target, current - step)
             self.progress[key] = nxt
             busy = busy or nxt != target
-        self.area.queue_draw()
+        self._changed()
         if not busy:
             self.animating = False
         return busy
 
-    def _on_draw(self, _widget, cr) -> bool:
-        eased = {k: 1 - (1 - v) ** 3 for k, v in self.progress.items() if v > 0}
-        self.paint(cr, eased)
+    def _changed(self) -> None:
+        if self.drag_from is not None:
+            return   # hold the picture while dragging; the release repaints it
+        self.snapshot = None
+        self.area.queue_draw()
+
+    def _on_draw(self, widget, cr) -> bool:
+        import cairo
+
+        key = (*self.panel(), widget.get_scale_factor())
+        if self.snapshot is None or self.snapshot[0] != key:
+            surface = widget.get_window().create_similar_surface(cairo.Content.COLOR_ALPHA, *self.panel())
+            eased = {k: 1 - (1 - v) ** 3 for k, v in self.progress.items() if v > 0}
+            self.paint(cairo.Context(surface), eased)
+            self.snapshot = (key, surface)
+        cr.set_operator(cairo.OPERATOR_SOURCE)
+        cr.set_source_surface(self.snapshot[1], 0, 0)
+        cr.paint()
         return True
 
 

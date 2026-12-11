@@ -39,7 +39,7 @@ from urllib.request import urlopen
 
 from . import __version__
 from .runtime import (actual_home_dir, claim_daemon_lock, daemon_is_running,
-                      normalize_runtime_environment, systemd_unit_loaded)
+                      is_plasma_desktop, normalize_runtime_environment, systemd_unit_loaded)
 from .tray import WindowTrayController, request_window_activation
 
 SOCKET_FILE = Path("/tmp/gloaming/gloaming.sock")
@@ -615,6 +615,14 @@ def main() -> None:
     signal.signal(signal.SIGINT, _handle_app_terminate)
     log.info("gloaming-app starting (python=%s, debug=%s)", sys.executable, debug)
 
+    launcher = os.environ.get("GLOAMING_DEV_LAUNCHER")
+    if launcher and is_plasma_desktop():
+        from .desktop_integration import register_dev_launcher
+        try:
+            register_dev_launcher(Path(launcher), actual_home_dir())
+        except OSError:
+            log.warning("Could not register the Plasma development launcher", exc_info=True)
+
     if not _claim_app_lock():
         log.info("A Gloaming window is already open, raising it instead of opening another")
         if not _raise_existing_window():
@@ -1100,6 +1108,10 @@ def _run_webview(url: str) -> None:
     native_url = f"{url}{sep}native=1"
     # The window draws its own title bar (GLOAMING_NATIVE_TITLEBAR=1 keeps the system one).
     custom_chrome = os.environ.get("GLOAMING_NATIVE_TITLEBAR") != "1"
+    plasma = is_plasma_desktop()
+    plasma_wayland = plasma and bool(os.environ.get("WAYLAND_DISPLAY"))
+    if plasma:
+        native_url += "&plasma=1"
     if custom_chrome:
         native_url += "&chrome=1"
     if os.environ.get("GLOAMING_WEBVIEW_SOFTWARE") == "1":
@@ -1118,11 +1130,23 @@ def _run_webview(url: str) -> None:
         zoomable=False,
         frameless=custom_chrome,
         easy_drag=False,
-        transparent=custom_chrome,
+        # The page draws its own background. An alpha surface can lose the
+        # unchanged parts of the frame when WebKit composites a hover update.
+        transparent=custom_chrome and not plasma_wayland,
     )
     api._bind(win)
-    chrome = WindowChrome(win)
+    chrome = WindowChrome(win, plasma_custom_chrome=plasma_wayland and custom_chrome)
     win.events.before_show += chrome.install
+    if plasma:
+        def guard_gtk_playback():
+            if not hasattr(win.native, "get_decorated"):
+                return
+            from webview.platforms.gtk import BrowserView
+            from .webkit_media import disable_media_if_audio_sink_missing
+
+            disable_media_if_audio_sink_missing(BrowserView.instances[win.uid].webview)
+
+        win.events.before_show += guard_gtk_playback
 
     tray_controller = WindowTrayController(
         win=win,
@@ -1149,22 +1173,31 @@ def _run_webview(url: str) -> None:
     # PyQt6 QtWebEngine bindings, both must be present.
     def _enable_gtk_workarounds() -> None:
         # WebKit2GTK + Wayland + NVIDIA crashes with "Error 71 (Protocol error)".
-        # XWayland is the safe path. These vars are harmless on other setups.
+        # Keep the legacy path outside non-NVIDIA Plasma Wayland sessions.
+        native_plasma = (
+            plasma_wayland and not _is_nvidia()
+            and os.environ.get("GLOAMING_WEBVIEW_SOFTWARE") != "1"
+        )
+        os.environ.setdefault("GDK_BACKEND", "wayland,x11" if native_plasma else "x11")
         os.environ.setdefault("WEBKIT_DISABLE_SANDBOX", "1")
-        os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
-        os.environ.setdefault("GDK_BACKEND", "x11")
+        if not native_plasma or os.environ["GDK_BACKEND"].split(",")[0] != "wayland":
+            os.environ.setdefault("WEBKIT_DISABLE_DMABUF_RENDERER", "1")
 
+    gtk_gui = "gtk" if plasma else None
     try:
         import PyQt6.QtWebEngineWidgets  # noqa: F401, probe
         import qtpy                      # noqa: F401, pywebview's Qt shim
         os.environ.setdefault("QT_API", "pyqt6")  # pin qtpy to PyQt6
         _patch_pywebview_qt_permissions()
+        if plasma:
+            from PyQt6.QtGui import QGuiApplication
+            QGuiApplication.setDesktopFileName("gloaming")
         gui = "qt"
         log.info("Using QtWebEngine (Chromium) backend")
         if _is_nvidia() and "--disable-gpu-compositing" not in os.environ.get("QTWEBENGINE_CHROMIUM_FLAGS", ""):
             _watch_for_compositor_failure()
     except ImportError as exc:
-        gui = None  # pywebview's Linux default: GTK/WebKit2GTK
+        gui = gtk_gui
         _enable_gtk_workarounds()
         log.info(
             "Qt backend unavailable (%s), falling back to GTK WebKit (GDK_BACKEND=%s). "
@@ -1173,11 +1206,11 @@ def _run_webview(url: str) -> None:
             os.environ.get("GDK_BACKEND", "default"),
         )
 
-    _start_webview_with_fallback(webview, gui, _enable_gtk_workarounds)
+    _start_webview_with_fallback(webview, gui, _enable_gtk_workarounds, gtk_gui)
     log.info("Window closed")
 
 
-def _start_webview_with_fallback(webview, gui, enable_gtk_workarounds) -> None:
+def _start_webview_with_fallback(webview, gui, enable_gtk_workarounds, gtk_gui=None) -> None:
     """Start pywebview, recovering from QtWebEngine startup failures.
 
     QtWebEngine reads its rendering flags during process initialization. A
@@ -1200,7 +1233,7 @@ def _start_webview_with_fallback(webview, gui, enable_gtk_workarounds) -> None:
         # is the last native backend available before the browser fallback.
         log.warning("Retrying with the GTK WebKit backend")
         enable_gtk_workarounds()
-        webview.start(gui=None, debug=False, private_mode=False)
+        webview.start(gui=gtk_gui, debug=False, private_mode=False)
 
 
 if __name__ == "__main__":

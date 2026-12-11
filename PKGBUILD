@@ -1,6 +1,6 @@
 # Maintainer: iiSHKAS
 pkgname=gloaming-clipper
-pkgver=0.5.0
+pkgver=0.5.4
 pkgrel=1
 pkgdesc="Medal.tv-style game clip recorder for Linux: instant replay, session recording, and one-click sharing"
 arch=('x86_64')
@@ -11,6 +11,7 @@ depends=(
     'python'
     'systemd'
     'python-evdev'
+    'python-gobject'
     'python-aiohttp'
     'python-click'
     'python-pywebview'
@@ -20,9 +21,12 @@ depends=(
     'ffmpeg'
     'gpu-screen-recorder'
     'webkit2gtk-4.1'
+    'gtk-layer-shell'
     'gstreamer'
     'gst-plugins-base'
     'gst-plugins-good'
+    'gst-plugins-bad'
+    'gst-libav'
     'wl-clipboard'
     'xclip'
     'cloudflared'
@@ -35,9 +39,7 @@ depends=(
 optdepends=(
     'wf-recorder: Wayland fallback recording backend'
     'kdotool: game detection on KDE Plasma Wayland'
-    'python-gobject: keyboard overlay'
     'python-cairo: keyboard overlay'
-    'gtk-layer-shell: keyboard overlay on Wayland'
 )
 makedepends=(
     'python-build'

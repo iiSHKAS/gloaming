@@ -47,6 +47,28 @@
   gap: var(--spacing-3);
 }
 
+html.plasma-native .library-cards {
+  position: relative;
+}
+
+.library-batch-marker {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+/* Plasma's library animates the screen once. Newly visible batches paint
+   immediately as the user scrolls. */
+html.plasma-native .frame-content > .clips {
+  animation-duration: 160ms;
+}
+
+html.plasma-native .library-cards > .clip-card {
+  animation: none;
+}
+
 /* ── card actions ───────────────────────────────────────────────── */
 
 .clip-actions {

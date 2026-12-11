@@ -17,8 +17,9 @@ def gtk_has_titlebar(native):
 
 
 class WindowChrome:
-    def __init__(self, win):
+    def __init__(self, win, *, plasma_custom_chrome=False):
         self.win = win
+        self.plasma_custom_chrome = plasma_custom_chrome
         self.has_titlebar = None
         self._timer = None
 
@@ -29,6 +30,16 @@ class WindowChrome:
         native = self.win.native
         if hasattr(native, 'get_decorated'):
             from gi.repository import GLib
+
+            if self.plasma_custom_chrome and 'wayland' in type(native.get_display()).__name__.lower():
+                from gi.repository import Gtk
+
+                # GTK advertises server-side decorations to KWin when it has
+                # no custom titlebar, even with set_decorated(False).
+                titlebar = Gtk.Box()
+                titlebar.set_no_show_all(True)
+                native.set_titlebar(titlebar)
+                native.set_decorated(False)
 
             def refresh():
                 if native.get_window() is not None:

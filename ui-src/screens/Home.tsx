@@ -13,19 +13,6 @@ import {IconSettings, IconClips} from '../components/Icons';
 import {Modal} from '../components/Modal';
 import {t, tNode} from '../lib/i18n';
 
-/** The live replay on the home screen: the same lens player as the replay overlay, sized for a card. */
-function HomeLivePlayer({bufferSeconds}:{bufferSeconds:number}){
-  const [fullscreen,setFullscreen]=useState(false);
-  useEffect(()=>{
-    const sync=()=>setFullscreen(Boolean(document.fullscreenElement));
-    document.addEventListener('fullscreenchange',sync);
-    return()=>document.removeEventListener('fullscreenchange',sync);
-  },[]);
-  return <div className="capture-live replay-lens-page capture-lens" data-fullscreen={fullscreen||undefined}>
-    <LiveReplay studio lens compact controllerMode input="keyboard" fullscreen={fullscreen} bufferSeconds={bufferSeconds}/>
-  </div>;
-}
-
 export function Home() {
   const {state,dispatch,hotkey,saveConfig,notify}=useStore();
   const {config,status,clips,recentNew}=state;
@@ -80,7 +67,7 @@ export function Home() {
     </header>
     <div className="capture-dashboard">
       <div className="capture-main">
-        {preview&&<HomeLivePlayer bufferSeconds={bufferDuration}/>}
+        {preview&&<div className="capture-live"><LiveReplay studio bufferSeconds={bufferDuration}/></div>}
         <section aria-label={t('ui.recentCaptures')}><div className="studio-section-title"><h2>{t('ui.recentMoments')}<span>{clips.length}</span></h2><button onClick={()=>dispatch({type:'setView',view:'clips',playlistId:null})}>{t('ui.openLibrary')} ↗</button></div>
           {clips.length?<div className="studio-recent">{clips.slice(0,3).map(clip=><ClipCard key={clip.slug} clip={clip} actions={actions} isNew={recentNew.includes(clip.slug)}/>)}</div>:<div className="studio-empty">{tNode('ui.emptyMoments',{hotkey:<kbd>{hotkey}</kbd>})}</div>}
           <p className="capture-library-note">{t('ui.savedOnYourDeviceYours')}</p>
